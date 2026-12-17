@@ -21,6 +21,7 @@ interface SkillView {
   id: SkillId;
   rect: Phaser.Geom.Rectangle;
   name: Phaser.GameObjects.Text;
+  desc: Phaser.GameObjects.Text;
   timer: Phaser.GameObjects.Text;
 }
 
@@ -90,7 +91,8 @@ export class GameScene extends Phaser.Scene {
       this.skillViews.push({
         id,
         rect,
-        name: label(this, rect.x + 18, rect.centerY, `${t(`skill.${id}` as StrKey)} · ${t(`skill.${id}.desc` as StrKey)}`, 22).setOrigin(0, 0.5),
+        name: label(this, rect.x + 18, rect.y + 10, t(`skill.${id}` as StrKey), 24),
+        desc: label(this, rect.x + 18, rect.y + 42, t(`skill.${id}.desc` as StrKey), 17, COLORS.dim),
         timer: label(this, rect.right - 16, rect.centerY, '', 24, '#ffe27a').setOrigin(1, 0.5),
       });
     });
@@ -364,6 +366,7 @@ export class GameScene extends Phaser.Scene {
       ui.lineStyle(s.active > 0 ? 4 : 2, def.color, ready || s.active > 0 ? 1 : 0.4);
       ui.strokeRoundedRect(r.x, r.y, r.width, r.height, 12);
       sv.name.setAlpha(ready ? 1 : 0.55);
+      sv.desc.setAlpha(ready ? 1 : 0.55);
       sv.timer.setText(ready ? '' : String(Math.ceil(s.cooldown)));
     }
 
