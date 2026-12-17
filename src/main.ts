@@ -4,6 +4,7 @@ import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { LobbyScene } from './scenes/LobbyScene';
 import { UpgradeScene } from './scenes/UpgradeScene';
+import { RES } from './ui/widgets';
 
 // 기기 화면비에 맞춰 세로 길이를 늘린다 (16:9 ~ 약 20:9). 가로 720 기준.
 const parent = document.getElementById('game')!;
@@ -13,12 +14,12 @@ setScreenHeight(Math.round(Phaser.Math.Clamp(SCREEN.w * aspect, 1280, 1600)));
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent,
-  backgroundColor: '#0b0a12',
+  backgroundColor: '#120d22',
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: SCREEN.w,
-    height: SCREEN.h,
+    width: SCREEN.w * RES,
+    height: SCREEN.h * RES,
   },
   scene: [BootScene, LobbyScene, UpgradeScene, GameScene],
 });

@@ -1,16 +1,35 @@
+import '@fontsource/jua/index.css';
+import '@fontsource/black-han-sans/index.css';
 import { Capacitor } from '@capacitor/core';
 import Phaser from 'phaser';
+import { allStrings, t } from '../i18n';
 import { loadSave, persist, save } from '../save';
 import { adMobProvider, initAdMob } from '../services/admob';
 import { fakeAdProvider, setAdProvider } from '../services/ads';
 import { PRODUCT_NO_ADS, fakePurchaseProvider, setPurchaseProvider } from '../services/purchases';
-import { ownedProducts, storeKitProvider } from '../services/storekit';
 import { unlockAudio } from '../services/sfx';
-import { t } from '../i18n';
+import { ownedProducts, storeKitProvider } from '../services/storekit';
+import { RES } from '../ui/widgets';
+
+/** 텍스처 이름 → 그릴 크기(게임 좌표). 실제 래스터 크기는 RES 배. */
+const ART: Record<string, [number, number]> = {
+  m_bats_a: [96, 96], m_bats_b: [96, 96], m_brute: [128, 128], m_mage: [128, 128], m_bomber: [128, 128], m_totem: [128, 128],
+  h_knight: [160, 160], h_ranger: [160, 160], h_priest: [160, 160],
+  fx_shadow: [128, 64], fx_gem: [32, 32], fx_bolt: [48, 42], fx_hex: [40, 40], fx_blade: [40, 40],
+  fx_aura: [256, 256], fx_ward: [512, 512], fx_sigil: [160, 160], fx_bind: [128, 128], fx_boom: [160, 160], fx_dot: [16, 16],
+  ic_soul: [64, 64], ic_mana: [64, 64], ic_bind: [64, 64], ic_frenzy: [64, 64], ic_pact: [80, 80], ic_clock: [48, 48],
+  bg_field: [720, 1200], bg_lobby: [720, 1600],
+};
 
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
+  }
+
+  preload() {
+    for (const [key, [w, h]] of Object.entries(ART)) {
+      this.load.svg(key, `art/${key}.svg`, { width: w * RES, height: h * RES });
+    }
   }
 
   async create() {
@@ -18,7 +37,14 @@ export class BootScene extends Phaser.Scene {
     if (params.get('fakeads')) setAdProvider(fakeAdProvider(t('adPlaying')));
     if (params.get('fakeiap')) setPurchaseProvider(fakePurchaseProvider());
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
-    await loadSave();
+
+    // 캔버스 글자는 글꼴이 준비된 뒤에 그려야 한다. 쓰는 글자만 골라 받는다.
+    const text = allStrings() + '0123456789◀▶✓×+-/%.:…';
+    await Promise.all([
+      document.fonts.load('24px "Jua"', text),
+      document.fonts.load('24px "Black Han Sans"', t('title') + t('win') + t('lose') + t('pactTitle') + t('extendTitle') + t('paused')),
+      loadSave(),
+    ]).catch(() => undefined);
 
     if (Capacitor.isNativePlatform()) {
       setAdProvider(adMobProvider);

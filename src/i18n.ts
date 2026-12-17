@@ -231,3 +231,6 @@ export function t(key: StrKey, vars?: Record<string, string | number>): string {
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
   return s;
 }
+
+/** 지금 언어의 모든 문구 (글꼴을 미리 받을 때 쓴다) */
+export const allStrings = () => Object.values(table).join('');

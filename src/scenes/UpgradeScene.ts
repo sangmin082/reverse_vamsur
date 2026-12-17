@@ -3,10 +3,12 @@ import { META, META_ORDER, MONSTERS, MONSTER_ORDER, MetaId, MonsterId, SCREEN, m
 import { StrKey, t } from '../i18n';
 import { buyMeta, save, unlockMonster } from '../save';
 import { sfx } from '../services/sfx';
-import { drawMonster } from '../ui/draw';
-import { Button, COLORS, label, panel } from '../ui/widgets';
+import { Button, COLORS, art, counter, label, panel, setupCamera } from '../ui/widgets';
 
-const ROW_H = 104;
+const ROW_H = 108;
+const META_ICON: Record<MetaId, string> = {
+  startMana: 'ic_mana', regen: 'ic_clock', hp: 'm_brute', damage: 'ic_frenzy', souls: 'ic_soul',
+};
 
 export class UpgradeScene extends Phaser.Scene {
   constructor() {
@@ -15,23 +17,31 @@ export class UpgradeScene extends Phaser.Scene {
 
   create() {
     const W = SCREEN.w;
+    setupCamera(this);
     (window as unknown as { __scene: Phaser.Scene }).__scene = this;
-    this.add.rectangle(W / 2, SCREEN.h / 2, W, SCREEN.h, 0x15122a);
-    new Button(this, 90, 60, { w: 130, h: 64, text: t('back'), size: 24, color: 0x2d2850, onClick: () => this.scene.start('lobby') });
-    label(this, W / 2, 60, t('upgrades'), 38).setOrigin(0.5);
-    label(this, W - 28, 60, `◆ ${save.souls}`, 30, '#7fe0ff').setOrigin(1, 0.5);
+    this.add.image(0, SCREEN.h, 'bg_lobby').setOrigin(0, 1).setDisplaySize(W, 1600);
+    this.add.rectangle(W / 2, SCREEN.h / 2, W, SCREEN.h, 0x120d22, 0.72);
+    new Button(this, 96, 64, { w: 140, h: 70, text: t('back'), size: 25, color: COLORS.secondary, onClick: () => this.scene.start('lobby') });
+    label(this, W / 2, 62, t('upgrades'), 42, '#ffe27a', true).setOrigin(0.5).setStroke('#1e1430', 8);
+    counter(this, W - 28, 62, 'ic_soul', save.souls, 30);
 
-    let y = 120;
+    let y = 132;
     for (const id of META_ORDER) {
       this.metaRow(id, y);
-      y += ROW_H + 10;
+      y += ROW_H + 12;
     }
-    y += 16;
+    y += 14;
     for (const id of MONSTER_ORDER) {
       if (!MONSTERS[id].unlockCost) continue;
       this.monsterRow(id, y);
-      y += ROW_H + 10;
+      y += ROW_H + 12;
     }
+  }
+
+  private costButton(y: number, text: string, enabled: boolean, priced: boolean, onClick: () => void) {
+    new Button(this, SCREEN.w - 132, y + ROW_H / 2, {
+      w: 176, h: 76, size: 27, text, icon: priced ? 'ic_soul' : undefined, color: COLORS.green, onClick,
+    }).setEnabled(enabled);
   }
 
   private metaRow(id: MetaId, y: number) {
@@ -40,16 +50,13 @@ export class UpgradeScene extends Phaser.Scene {
     const def = META[id];
     const maxed = level >= def.max;
     panel(this, 24, y, W - 48, ROW_H);
-    label(this, 48, y + 20, t(`meta.${id}` as StrKey), 27);
+    art(this, 78, y + ROW_H / 2, META_ICON[id], 60);
+    label(this, 124, y + 18, t(`meta.${id}` as StrKey), 28);
     const fmt = (n: number) => (id === 'startMana' ? `+${n}` : `+${Math.round(n * def.per * 100)}%`);
-    const effect = maxed ? fmt(level) : `${fmt(level)}  →  ${fmt(level + 1)}`;
-    label(this, 48, y + 62, `Lv ${level}/${def.max}    ${effect}`, 20, COLORS.dim);
+    const effect = maxed ? fmt(level) : `${fmt(level)} → ${fmt(level + 1)}`;
+    label(this, 124, y + 62, `Lv ${level}/${def.max}   ${effect}`, 20, COLORS.dim);
     const cost = metaCost(id, level);
-    new Button(this, W - 130, y + ROW_H / 2, {
-      w: 170, h: 70, size: 26,
-      text: maxed ? t('max') : `◆ ${cost}`,
-      onClick: () => this.buy(() => buyMeta(id)),
-    }).setEnabled(!maxed && save.souls >= cost);
+    this.costButton(y, maxed ? t('max') : String(cost), !maxed && save.souls >= cost, !maxed, () => this.buy(() => buyMeta(id)));
   }
 
   private monsterRow(id: MonsterId, y: number) {
@@ -57,15 +64,11 @@ export class UpgradeScene extends Phaser.Scene {
     const def = MONSTERS[id];
     const owned = save.unlocked.includes(id);
     panel(this, 24, y, W - 48, ROW_H);
-    const g = this.add.graphics();
-    drawMonster(g, id, 78, y + ROW_H / 2 + 4, 20, def.color);
-    label(this, 124, y + 20, t(`m.${id}` as StrKey), 27);
+    art(this, 78, y + ROW_H / 2, `m_${id}`, 76);
+    label(this, 124, y + 18, t(`m.${id}` as StrKey), 28);
     label(this, 124, y + 62, t(`m.${id}.desc` as StrKey), 20, COLORS.dim);
-    new Button(this, W - 130, y + ROW_H / 2, {
-      w: 170, h: 70, size: 26,
-      text: owned ? t('owned') : `◆ ${def.unlockCost}`,
-      onClick: () => this.buy(() => unlockMonster(id)),
-    }).setEnabled(!owned && save.souls >= (def.unlockCost ?? 0));
+    this.costButton(y, owned ? t('owned') : String(def.unlockCost), !owned && save.souls >= (def.unlockCost ?? 0), !owned,
+      () => this.buy(() => unlockMonster(id)));
   }
 
   private buy(action: () => boolean) {
