@@ -11,10 +11,12 @@
     "balance": "tsx scripts/balance.ts"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^9.1.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.2.0",
     "@capacitor/preferences": "^9.0.2",
+    "@capgo/native-purchases": "^9.0.1",
     "phaser": "^3.90.0"
   },
   "devDependencies": {

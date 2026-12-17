@@ -7,6 +7,8 @@ name: iOS TestFlight
 # 필요한 저장소 Secrets (sangmin082/ios-certificates 의 "Provision app secrets" 워크플로를
 # repo=reverse_vamsur 로 실행하면 자동으로 들어간다):
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, MATCH_PASSWORD, MATCH_GIT_BASIC_AUTHORIZATION
+# 선택 Secrets (없으면 Google 테스트 광고 ID 로 빌드):
+#   ADMOB_APP_ID_IOS, ADMOB_REWARDED_IOS, ADMOB_INTERSTITIAL_IOS
 
 on:
   workflow_dispatch:
@@ -54,7 +56,17 @@ jobs:
           bundler-cache: true
 
       - name: 웹 빌드 + Capacitor 동기화
+        env:
+          VITE_ADMOB_REWARDED_IOS: ${{ secrets.ADMOB_REWARDED_IOS }}
+          VITE_ADMOB_INTERSTITIAL_IOS: ${{ secrets.ADMOB_INTERSTITIAL_IOS }}
+          ADMOB_APP_ID_IOS: ${{ secrets.ADMOB_APP_ID_IOS }}
         run: |
+          if [ -n "$ADMOB_APP_ID_IOS" ]; then
+            /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID_IOS" ios/App/App/Info.plist
+            echo "AdMob 앱 ID 설정됨"
+          else
+            echo "::warning::ADMOB_APP_ID_IOS 시크릿이 없어 Google 테스트 광고 ID 로 빌드합니다. 이 빌드는 심사에 제출하지 마세요."
+          fi
           npm ci
           npm run build
           npx cap sync ios
