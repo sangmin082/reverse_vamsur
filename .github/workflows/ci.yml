@@ -26,8 +26,15 @@ jobs:
       - name: 밸런스 봇 (참고용)
         run: npm run balance | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # macos-26 러너는 배정이 늦을 때가 있어 macos-15 에서도 함께 돌린다.
+  # 스토어 업로드 빌드(ios.yml)는 최신 SDK 가 필요하므로 macos-26 만 쓴다.
   ios:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    name: ios (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +61,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: build-log
+          name: build-log-${{ matrix.os }}
           path: build/xcodebuild.log
           if-no-files-found: ignore
