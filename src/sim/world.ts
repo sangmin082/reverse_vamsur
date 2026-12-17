@@ -1,4 +1,6 @@
-import { ARENA, BALANCE, MONSTERS, MonsterDef, MonsterId } from '../config';
+import {
+  ARENA, BALANCE, HeroDef, META, MetaId, MONSTERS, MonsterDef, MonsterId, SKILLS, SkillId, heroForStage,
+} from '../config';
 
 // 렌더링과 분리된 순수 시뮬레이션. 브라우저 없이 Node에서도 돌릴 수 있다(테스트, 밸런스 봇).
 
@@ -7,10 +9,13 @@ export interface Monster {
   x: number;
   y: number;
   hp: number;
+  maxHp: number;
   attackCd: number;
   bladeCd: number;
   /** 피격 직후 반짝임 표시용 타이머 */
   flash: number;
+  /** 자폭해서 사라졌다 (경험치를 남기지 않는다) */
+  exploded?: boolean;
 }
 
 export interface Shot {
@@ -29,6 +34,7 @@ export interface Gem {
 }
 
 export interface Hero {
+  def: HeroDef;
   x: number;
   y: number;
   hp: number;
@@ -47,16 +53,35 @@ export interface Hero {
   blades: number;
   bladeAngle: number;
   flash: number;
+  slowed: boolean;
 }
 
+export type HeroUpgradeId = 'boltDamage' | 'boltRate' | 'speed' | 'heal' | 'boltCount' | 'aura' | 'blade';
+
+export type PactId =
+  | 'moreBats' | 'bruteHp' | 'mageRate' | 'damage' | 'speed' | 'manaMax' | 'manaRegen'
+  | 'soulHarvest' | 'manaFill' | 'blockRadius' | 'skillCooldown';
+
 export type WorldEvent =
-  | { type: 'levelup'; text: string }
+  | { type: 'levelup'; upgrade: HeroUpgradeId }
   | { type: 'death'; x: number; y: number; color: number }
+  | { type: 'explode'; x: number; y: number }
   | { type: 'heroHit'; amount: number }
   | { type: 'summon'; x: number; y: number; id: MonsterId }
+  | { type: 'skill'; id: SkillId }
   | { type: 'reject'; reason: 'mana' | 'tooClose' | 'cap' };
 
 export type Result = 'playing' | 'win' | 'lose';
+
+/** 영구 강화 레벨 */
+export type MetaLevels = Record<MetaId, number>;
+export const NO_META: MetaLevels = { startMana: 0, regen: 0, hp: 0, damage: 0, souls: 0 };
+
+export interface WorldOptions {
+  seed?: number;
+  stage?: number;
+  meta?: MetaLevels;
+}
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -73,7 +98,10 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 
 export class World {
   time = 0;
-  mana = BALANCE.mana.start;
+  duration = BALANCE.duration;
+  extended = false;
+  stage: number;
+  mana: number;
   result: Result = 'playing';
   monsters: Monster[] = [];
   heroShots: Shot[] = [];
@@ -81,42 +109,70 @@ export class World {
   gems: Gem[] = [];
   /** 렌더러가 읽고 비우는 일회성 이벤트 */
   events: WorldEvent[] = [];
-  stats = { summoned: 0, killedByHero: 0, damageDealt: 0 };
+  stats = { summoned: 0, lost: 0, damageDealt: 0 };
   hero: Hero;
+  /** 고를 계약이 있으면 시뮬레이션이 멈춘다 */
+  pendingPacts: PactId[] | null = null;
+  pactsTaken: PactId[] = [];
+  skills: Record<SkillId, { cooldown: number; active: number }> = {
+    bind: { cooldown: 0, active: 0 },
+    frenzy: { cooldown: 0, active: 0 },
+  };
+  /** 이번 판에서 계약으로 얻은 보정 */
+  mods = {
+    batsExtra: 0, bruteHp: 1, mageRate: 1, damage: 1, speed: 1, manaMax: 0, regen: 1,
+    xpDeny: 0, blockRadius: 1, skillCooldown: 1,
+  };
+  private meta: MetaLevels;
+  private nextPactAt = BALANCE.pactInterval;
   private rnd: () => number;
 
-  constructor(seed = 1) {
-    this.rnd = mulberry32(seed);
+  constructor(opts: WorldOptions = {}) {
+    this.rnd = mulberry32(opts.seed ?? 1);
+    this.stage = Math.max(1, opts.stage ?? 1);
+    this.meta = opts.meta ?? NO_META;
+    this.mana = Math.min(BALANCE.mana.max, BALANCE.mana.start + this.meta.startMana * META.startMana.per);
+
     const h = BALANCE.hero;
+    const def = heroForStage(this.stage);
+    const n = this.stage - 1;
+    const hp = Math.round(h.hp * def.hpMult * (1 + BALANCE.stage.hpPerStage * n));
     this.hero = {
+      def,
       x: ARENA.x + ARENA.w / 2,
       y: ARENA.y + ARENA.h / 2,
-      hp: h.hp,
-      maxHp: h.hp,
-      speed: h.speed,
+      hp,
+      maxHp: hp,
+      speed: h.speed * def.speedMult,
       level: 1,
       xp: 0,
       xpNeed: h.xpBase,
       dirX: 0,
       dirY: 0,
-      boltDamage: h.bolt.damage,
-      boltCooldown: h.bolt.cooldown,
-      boltCount: 1,
+      boltDamage: h.bolt.damage * (1 + BALANCE.stage.damagePerStage * n),
+      boltCooldown: h.bolt.cooldown * def.boltCooldownMult,
+      boltCount: def.startBolts,
       boltTimer: 0.5,
-      auraLevel: 0,
+      auraLevel: def.startAura,
       blades: 0,
       bladeAngle: 0,
       flash: 0,
+      slowed: false,
     };
   }
 
   get timeLeft() {
-    return Math.max(0, BALANCE.duration - this.time);
+    return Math.max(0, this.duration - this.time);
+  }
+
+  get manaMax() {
+    return BALANCE.mana.max + this.mods.manaMax;
   }
 
   get manaRegen() {
     const m = BALANCE.mana;
-    return m.regen + (m.regenEnd - m.regen) * Math.min(1, this.time / BALANCE.duration);
+    const base = m.regen + (m.regenEnd - m.regen) * Math.min(1, this.time / BALANCE.duration);
+    return base * this.mods.regen * (1 + this.meta.regen * META.regen.per);
   }
 
   get auraRadius() {
@@ -124,37 +180,48 @@ export class World {
     return this.hero.auraLevel > 0 ? a.baseRadius + a.radiusPerLevel * this.hero.auraLevel : 0;
   }
 
+  get blockRadius() {
+    return BALANCE.summonBlockRadius * this.mods.blockRadius;
+  }
+
+  private get monsterDamageMult() {
+    return this.mods.damage * (1 + this.meta.damage * META.damage.per);
+  }
+
   canSummonAt(x: number, y: number) {
     const dx = x - this.hero.x;
     const dy = y - this.hero.y;
-    return dx * dx + dy * dy >= BALANCE.summonBlockRadius ** 2;
+    return dx * dx + dy * dy >= this.blockRadius ** 2;
   }
 
   summon(id: MonsterId, x: number, y: number): boolean {
-    if (this.result !== 'playing') return false;
+    if (this.result !== 'playing' || this.pendingPacts) return false;
     const def = MONSTERS[id];
+    const count = def.count + (id === 'bats' ? this.mods.batsExtra : 0);
     if (this.mana < def.cost) return this.reject('mana');
-    if (this.monsters.length + def.count > BALANCE.monsterCap) return this.reject('cap');
+    if (this.monsters.length + count > BALANCE.monsterCap) return this.reject('cap');
     x = clamp(x, ARENA.x + def.radius, ARENA.x + ARENA.w - def.radius);
     y = clamp(y, ARENA.y + def.radius, ARENA.y + ARENA.h - def.radius);
     if (!this.canSummonAt(x, y)) return this.reject('tooClose');
 
     this.mana -= def.cost;
-    for (let i = 0; i < def.count; i++) {
-      const spread = def.count > 1 ? 34 : 0;
+    const hp = def.hp * (1 + this.meta.hp * META.hp.per) * (id === 'brute' ? this.mods.bruteHp : 1);
+    for (let i = 0; i < count; i++) {
+      const spread = count > 1 ? 34 : 0;
       const a = this.rnd() * Math.PI * 2;
       const r = Math.sqrt(this.rnd()) * spread;
       this.monsters.push({
         def,
         x: clamp(x + Math.cos(a) * r, ARENA.x + def.radius, ARENA.x + ARENA.w - def.radius),
         y: clamp(y + Math.sin(a) * r, ARENA.y + def.radius, ARENA.y + ARENA.h - def.radius),
-        hp: def.hp,
+        hp,
+        maxHp: hp,
         attackCd: 0.3,
         bladeCd: 0,
         flash: 0,
       });
     }
-    this.stats.summoned += def.count;
+    this.stats.summoned += count;
     this.events.push({ type: 'summon', x, y, id });
     return true;
   }
@@ -164,10 +231,64 @@ export class World {
     return false;
   }
 
+  useSkill(id: SkillId): boolean {
+    const s = this.skills[id];
+    if (this.result !== 'playing' || this.pendingPacts || s.cooldown > 0) return false;
+    s.cooldown = SKILLS[id].cooldown * this.mods.skillCooldown;
+    s.active = SKILLS[id].duration;
+    this.events.push({ type: 'skill', id });
+    return true;
+  }
+
+  /** 시간이 다 되어 진 판을 이어 간다 (보상형 광고). 한 판에 한 번만. */
+  extendTime(): boolean {
+    if (this.result !== 'lose' || this.extended || this.hero.hp <= 0) return false;
+    this.extended = true;
+    this.duration += BALANCE.extension;
+    this.result = 'playing';
+    return true;
+  }
+
+  choosePact(id: PactId) {
+    if (!this.pendingPacts || !this.pendingPacts.includes(id)) return;
+    this.pendingPacts = null;
+    this.pactsTaken.push(id);
+    const m = this.mods;
+    switch (id) {
+      case 'moreBats': m.batsExtra += 2; break;
+      case 'bruteHp': m.bruteHp *= 1.4; break;
+      case 'mageRate': m.mageRate *= 1.3; break;
+      case 'damage': m.damage *= 1.2; break;
+      case 'speed': m.speed *= 1.12; break;
+      case 'manaMax': m.manaMax += 2; break;
+      case 'manaRegen': m.regen *= 1.2; break;
+      case 'soulHarvest': m.xpDeny += 0.25; break;
+      case 'manaFill': this.mana = this.manaMax; break;
+      case 'blockRadius': m.blockRadius *= 0.8; break;
+      case 'skillCooldown': m.skillCooldown *= 0.8; break;
+    }
+  }
+
+  private offerPacts() {
+    const pool: PactId[] = ['moreBats', 'bruteHp', 'mageRate', 'damage', 'speed', 'manaMax', 'manaRegen', 'manaFill', 'skillCooldown'];
+    if (this.mods.xpDeny < 0.5) pool.push('soulHarvest');
+    if (this.mods.blockRadius > 0.7) pool.push('blockRadius');
+    const out: PactId[] = [];
+    while (out.length < 3) {
+      const i = Math.floor(this.rnd() * pool.length);
+      out.push(pool.splice(i, 1)[0]);
+    }
+    this.pendingPacts = out;
+  }
+
   step(dt: number) {
-    if (this.result !== 'playing') return;
+    if (this.result !== 'playing' || this.pendingPacts) return;
     this.time += dt;
-    this.mana = Math.min(BALANCE.mana.max, this.mana + this.manaRegen * dt);
+    this.mana = Math.min(this.manaMax, this.mana + this.manaRegen * dt);
+    for (const s of Object.values(this.skills)) {
+      s.cooldown = Math.max(0, s.cooldown - dt);
+      s.active = Math.max(0, s.active - dt);
+    }
 
     this.moveHero(dt);
     this.heroAttack(dt);
@@ -179,8 +300,11 @@ export class World {
     if (this.hero.hp <= 0) {
       this.hero.hp = 0;
       this.result = 'win';
-    } else if (this.time >= BALANCE.duration) {
+    } else if (this.time >= this.duration) {
       this.result = 'lose';
+    } else if (this.time >= this.nextPactAt) {
+      this.nextPactAt += BALANCE.pactInterval;
+      this.offerPacts();
     }
   }
 
@@ -190,11 +314,22 @@ export class World {
     let fx = 0;
     let fy = 0;
     let danger = 0;
+    let slow = 1;
 
     for (const m of this.monsters) {
       const dx = h.x - m.x;
       const dy = h.y - m.y;
       const d = Math.hypot(dx, dy) || 1;
+      if (m.def.slowAura) {
+        if (d <= m.def.slowAura.radius) slow = Math.min(slow, m.def.slowAura.factor);
+        // 토템의 영향권에서 벗어나려 한다
+        if (d < m.def.slowAura.radius * 1.1) {
+          const w = 0.5 * (1 - d / (m.def.slowAura.radius * 1.1));
+          fx += (dx / d) * w;
+          fy += (dy / d) * w;
+        }
+        continue;
+      }
       const reach = m.def.ranged ? 150 : 250;
       if (d > reach) continue;
       const w = (m.def.damage / 5) * (1 - d / reach) ** 2;
@@ -260,22 +395,27 @@ export class World {
     h.dirX += (tx - h.dirX) * k;
     h.dirY += (ty - h.dirY) * k;
 
+    if (this.skills.bind.active > 0) slow = Math.min(slow, BALANCE.bindSlow);
+    h.slowed = slow < 1;
     const r = BALANCE.hero.radius;
-    h.x = clamp(h.x + h.dirX * h.speed * dt, ARENA.x + r, ARENA.x + ARENA.w - r);
-    h.y = clamp(h.y + h.dirY * h.speed * dt, ARENA.y + r, ARENA.y + ARENA.h - r);
+    const speed = h.speed * slow;
+    h.x = clamp(h.x + h.dirX * speed * dt, ARENA.x + r, ARENA.x + ARENA.w - r);
+    h.y = clamp(h.y + h.dirY * speed * dt, ARENA.y + r, ARENA.y + ARENA.h - r);
     h.flash = Math.max(0, h.flash - dt);
+    if (h.def.regen > 0) h.hp = Math.min(h.maxHp, h.hp + h.def.regen * dt);
   }
 
   private heroAttack(dt: number) {
     const h = this.hero;
     const cfg = BALANCE.hero;
+    const range = h.def.boltRange;
 
     // 마법탄: 가까운 적부터 조준
     h.boltTimer -= dt;
     if (h.boltTimer <= 0) {
       const targets = this.monsters
         .map((m) => ({ m, d: Math.hypot(m.x - h.x, m.y - h.y) }))
-        .filter((t) => t.d <= cfg.bolt.range)
+        .filter((t) => t.d <= range)
         .sort((a, b) => a.d - b.d)
         .slice(0, h.boltCount);
       if (targets.length > 0) {
@@ -291,7 +431,7 @@ export class World {
             vx: Math.cos(ang) * cfg.bolt.speed,
             vy: Math.sin(ang) * cfg.bolt.speed,
             damage: h.boltDamage,
-            life: (cfg.bolt.range + 60) / cfg.bolt.speed,
+            life: (range + 60) / cfg.bolt.speed,
           });
         }
       } else {
@@ -311,10 +451,11 @@ export class World {
     // 회전 칼날
     h.bladeAngle += cfg.blade.spin * dt;
     if (h.blades > 0) {
+      const blades = this.bladePositions();
       for (const m of this.monsters) {
         m.bladeCd -= dt;
         if (m.bladeCd > 0) continue;
-        for (const b of this.bladePositions()) {
+        for (const b of blades) {
           if (Math.hypot(m.x - b.x, m.y - b.y) <= m.def.radius + 10) {
             m.hp -= cfg.blade.damage;
             m.flash = 0.1;
@@ -342,43 +483,56 @@ export class World {
   private updateMonsters(dt: number) {
     const h = this.hero;
     const hr = BALANCE.hero.radius;
+    const frenzy = this.skills.frenzy.active > 0;
+    const speedMult = this.mods.speed * (frenzy ? BALANCE.frenzy.speed : 1);
+    const rate = frenzy ? BALANCE.frenzy.attackRate : 1;
+    const dmgMult = this.monsterDamageMult;
 
     for (const m of this.monsters) {
       m.flash = Math.max(0, m.flash - dt);
-      m.attackCd -= dt;
+      if (m.def.slowAura) continue;
+      m.attackCd -= dt * rate;
       const dx = h.x - m.x;
       const dy = h.y - m.y;
       const d = Math.hypot(dx, dy) || 1;
       const ux = dx / d;
       const uy = dy / d;
+      const speed = m.def.speed * speedMult;
 
       if (m.def.ranged) {
         const rg = m.def.ranged;
         let move = 0;
         if (d > rg.range) move = 1;
         else if (d < rg.range * 0.6) move = -0.7;
-        m.x += ux * m.def.speed * move * dt;
-        m.y += uy * m.def.speed * move * dt;
+        m.x += ux * speed * move * dt;
+        m.y += uy * speed * move * dt;
         if (d <= rg.range * 1.1 && m.attackCd <= 0) {
-          m.attackCd = rg.cooldown;
+          m.attackCd = rg.cooldown / this.mods.mageRate;
           this.enemyShots.push({
             x: m.x,
             y: m.y,
             vx: ux * rg.shotSpeed,
             vy: uy * rg.shotSpeed,
-            damage: m.def.damage,
+            damage: m.def.damage * dmgMult,
             life: 2.2,
           });
         }
       } else {
         const touch = hr + m.def.radius;
         if (d > touch) {
-          m.x += ux * m.def.speed * dt;
-          m.y += uy * m.def.speed * dt;
+          m.x += ux * speed * dt;
+          m.y += uy * speed * dt;
         }
-        if (d <= touch + 4 && m.attackCd <= 0) {
+        if (m.def.explodes) {
+          if (d <= touch + 6) {
+            this.damageHero(m.def.damage * dmgMult);
+            m.hp = 0;
+            m.exploded = true;
+            this.events.push({ type: 'explode', x: m.x, y: m.y });
+          }
+        } else if (d <= touch + 4 && m.attackCd <= 0) {
           m.attackCd = m.def.attackCooldown;
-          this.damageHero(m.def.damage);
+          this.damageHero(m.def.damage * dmgMult);
         }
       }
     }
@@ -398,10 +552,13 @@ export class World {
         const push = (min - d) / 2;
         const nx = dx / d;
         const ny = dy / d;
-        a.x -= nx * push;
-        a.y -= ny * push;
-        b.x += nx * push;
-        b.y += ny * push;
+        // 토템은 밀리지 않는다
+        const aw = a.def.slowAura ? 0 : b.def.slowAura ? 2 : 1;
+        const bw = b.def.slowAura ? 0 : a.def.slowAura ? 2 : 1;
+        a.x -= nx * push * aw;
+        a.y -= ny * push * aw;
+        b.x += nx * push * bw;
+        b.y += ny * push * bw;
       }
     }
     for (const m of ms) {
@@ -411,6 +568,7 @@ export class World {
   }
 
   private damageHero(amount: number) {
+    amount = Math.round(amount);
     this.hero.hp -= amount;
     this.hero.flash = 0.12;
     this.stats.damageDealt += amount;
@@ -475,8 +633,9 @@ export class World {
         alive.push(m);
         continue;
       }
-      this.stats.killedByHero++;
-      this.gems.push({ x: m.x, y: m.y, xp: m.def.xp });
+      this.stats.lost++;
+      if (m.exploded) continue;
+      if (this.rnd() >= this.mods.xpDeny) this.gems.push({ x: m.x, y: m.y, xp: m.def.xp });
       this.events.push({ type: 'death', x: m.x, y: m.y, color: m.def.color });
     }
     this.monsters = alive;
@@ -489,30 +648,38 @@ export class World {
       h.xp -= h.xpNeed;
       h.level++;
       h.xpNeed = BALANCE.hero.xpBase + BALANCE.hero.xpGrow * (h.level - 1);
-      this.events.push({ type: 'levelup', text: this.applyUpgrade() });
+      this.events.push({ type: 'levelup', upgrade: this.applyUpgrade() });
     }
   }
 
-  /** 영웅이 레벨업할 때 무작위 강화를 하나 얻는다. 반환값은 화면 표시용 이름. */
-  private applyUpgrade(): string {
+  /** 영웅이 레벨업할 때 무작위 강화를 하나 얻는다. */
+  private applyUpgrade(): HeroUpgradeId {
     const h = this.hero;
-    const pool: { name: string; apply: () => void }[] = [
-      { name: '마법탄 위력 ↑', apply: () => (h.boltDamage += 4) },
-      { name: '마법탄 속도 ↑', apply: () => (h.boltCooldown *= 0.86) },
-      { name: '이동 속도 ↑', apply: () => (h.speed *= 1.06) },
-      {
-        name: '체력 회복',
-        apply: () => {
-          h.maxHp += 10;
-          h.hp = Math.min(h.maxHp, h.hp + 25);
-        },
-      },
-    ];
-    if (h.boltCount < 4) pool.push({ name: '마법탄 +1', apply: () => h.boltCount++ });
-    if (h.auraLevel < 5) pool.push({ name: '성스러운 오라 ↑', apply: () => h.auraLevel++ });
-    if (h.blades < 5) pool.push({ name: '회전 칼날 +1', apply: () => h.blades++ });
-    const pickd = pool[Math.floor(this.rnd() * pool.length)];
-    pickd.apply();
-    return pickd.name;
+    const pool: HeroUpgradeId[] = ['boltDamage', 'boltRate', 'speed', 'heal'];
+    if (h.boltCount < 4) pool.push('boltCount');
+    if (h.auraLevel < 5) pool.push('aura');
+    if (h.blades < 5) pool.push('blade');
+    const id = pool[Math.floor(this.rnd() * pool.length)];
+    switch (id) {
+      case 'boltDamage': h.boltDamage += 4; break;
+      case 'boltRate': h.boltCooldown *= 0.86; break;
+      case 'speed': h.speed *= 1.06; break;
+      case 'heal':
+        h.maxHp += 10;
+        h.hp = Math.min(h.maxHp, h.hp + 25);
+        break;
+      case 'boltCount': h.boltCount++; break;
+      case 'aura': h.auraLevel++; break;
+      case 'blade': h.blades++; break;
+    }
+    return id;
+  }
+
+  /** 이 판에서 얻는 영혼(재화) */
+  soulReward(): number {
+    const s = BALANCE.souls;
+    let souls = this.stats.damageDealt * s.perDamage;
+    if (this.result === 'win') souls += s.winBase + s.winPerStage * this.stage;
+    return Math.max(1, Math.round(souls * (1 + this.meta.souls * META.souls.per)));
   }
 }

@@ -1,28 +1,37 @@
-// 봇 전략별 승률을 출력한다: npm run balance
-import { ARENA, BALANCE, MONSTERS, MonsterId } from '../src/config';
-import { World } from '../src/sim/world';
+// 봇 전략별·스테이지별 승률을 출력한다: npm run balance
+import { ARENA, MONSTERS, MonsterId } from '../src/config';
+import { MetaLevels, NO_META, World } from '../src/sim/world';
 
-type Bot = (w: World, n: number) => MonsterId;
+type Bot = (n: number) => MonsterId;
+const cycle = (...ids: MonsterId[]): Bot => (n) => ids[n % ids.length];
 
 const bots: Record<string, Bot> = {
-  '박쥐만 연타': () => 'bats',
-  '거인만': () => 'brute',
-  '술사만': () => 'mage',
-  '혼합(거인→술사→박쥐)': (_w, n) => (['brute', 'mage', 'bats'] as MonsterId[])[n % 3],
-  '거인+술사': (_w, n) => (['brute', 'mage'] as MonsterId[])[n % 2],
+  '박쥐만': cycle('bats'),
+  '거인만': cycle('brute'),
+  '술사만': cycle('mage'),
+  '기본 3종 혼합': cycle('brute', 'mage', 'bats'),
+  '토템+거인+술사': cycle('totem', 'brute', 'mage', 'brute', 'mage'),
+  '폭탄+거인': cycle('bomber', 'bomber', 'brute'),
+  '5종 혼합': cycle('totem', 'brute', 'mage', 'bomber', 'bats'),
 };
 
-function run(bot: Bot, seed: number) {
-  const w = new World(seed);
+function run(bot: Bot, seed: number, stage = 1, meta: MetaLevels = NO_META) {
+  const w = new World({ seed, stage, meta });
   const dt = 1 / 60;
   let n = 0;
   while (w.result === 'playing') {
-    const id = bot(w, n);
+    if (w.pendingPacts) w.choosePact(w.pendingPacts[seed % 3]);
+    // 스킬은 몬스터가 영웅 근처에 있을 때 쓴다
+    if (w.monsters.length >= 3) {
+      w.useSkill('bind');
+      w.useSkill('frenzy');
+    }
+    const id = bot(n);
     if (w.mana >= MONSTERS[id].cost) {
       // 영웅을 둘러싸도록 각도를 돌려가며 소환 금지 반경 바로 바깥에 배치
       for (let k = 0; k < 8; k++) {
         const a = n * 2.4 + k * 0.8;
-        const r = BALANCE.summonBlockRadius + 30;
+        const r = w.blockRadius + 30;
         const x = w.hero.x + Math.cos(a) * r;
         const y = w.hero.y + Math.sin(a) * r;
         const inside = x > ARENA.x + 20 && x < ARENA.x + ARENA.w - 20 && y > ARENA.y + 20 && y < ARENA.y + ARENA.h - 20;
@@ -36,17 +45,31 @@ function run(bot: Bot, seed: number) {
   return w;
 }
 
-const SEEDS = 30;
-for (const [name, bot] of Object.entries(bots)) {
-  let wins = 0, t = 0, lvl = 0, hp = 0;
-  for (let s = 1; s <= SEEDS; s++) {
-    const w = run(bot, s);
+function report(name: string, bot: Bot, stage: number, meta: MetaLevels, seeds: number) {
+  let wins = 0, t = 0, lvl = 0, hp = 0, souls = 0;
+  for (let s = 1; s <= seeds; s++) {
+    const w = run(bot, s, stage, meta);
     if (w.result === 'win') { wins++; t += w.time; } else hp += w.hero.hp / w.hero.maxHp;
     lvl += w.hero.level;
+    souls += w.soulReward();
   }
   console.log(
-    `${name.padEnd(22)} 승률 ${String(Math.round((wins / SEEDS) * 100)).padStart(3)}%  ` +
-    `평균 처치시간 ${wins ? (t / wins).toFixed(0) : '-'}s  영웅 평균 레벨 ${(lvl / SEEDS).toFixed(1)}  ` +
-    `패배 시 남은 체력 ${wins < SEEDS ? Math.round((hp / (SEEDS - wins)) * 100) : '-'}%`,
+    `${name.padEnd(16)} 승률 ${String(Math.round((wins / seeds) * 100)).padStart(3)}%  ` +
+    `처치 ${wins ? (t / wins).toFixed(0).padStart(3) : '  -'}s  영웅 Lv ${(lvl / seeds).toFixed(1).padStart(4)}  ` +
+    `패배 시 체력 ${wins < seeds ? String(Math.round((hp / (seeds - wins)) * 100)).padStart(2) : ' -'}%  영혼 ${(souls / seeds).toFixed(0)}`,
   );
+}
+
+{
+  const SEEDS = 30;
+  console.log('── 스테이지 1, 영구 강화 없음 ──');
+  for (const [name, bot] of Object.entries(bots)) report(name, bot, 1, NO_META, SEEDS);
+  const maxed: MetaLevels = { startMana: 5, regen: 10, hp: 10, damage: 10, souls: 10 };
+  const half: MetaLevels = { startMana: 3, regen: 5, hp: 5, damage: 5, souls: 5 };
+  console.log('── 5종 혼합 봇, 스테이지별 (강화 없음 / 절반 / 최대) ──');
+  for (const stage of [1, 2, 3, 5, 8, 12]) {
+    for (const [label, meta] of [['없음', NO_META], ['절반', half], ['최대', maxed]] as const) {
+      report(`스테이지 ${stage} ${label}`, bots['5종 혼합'], stage, meta, SEEDS);
+    }
+  }
 }
