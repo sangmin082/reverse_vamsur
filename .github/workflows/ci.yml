@@ -1,0 +1,59 @@
+name: CI
+
+# 푸시할 때마다: 시뮬레이션 테스트·웹 빌드(리눅스) + iOS 시뮬레이터 빌드(macOS, 서명 없음)
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: 밸런스 봇 (참고용)
+        run: npm run balance | tee -a "$GITHUB_STEP_SUMMARY"
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Xcode 버전
+        run: xcodebuild -version
+      - name: 시뮬레이터 빌드
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build/xcodebuild.log | grep -E "error:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" build/xcodebuild.log
+      - name: 빌드 오류 요약
+        if: failure()
+        run: grep -E "error:" build/xcodebuild.log | sort -u | head -80 || tail -60 build/xcodebuild.log || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
