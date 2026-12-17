@@ -1,10 +1,10 @@
 # 스토어 문구 초안
 
-아직 App Store Connect 에 올리지 않은 초안이다. 이름은 임시이며 바꿔도 된다.
+아직 App Store Connect 에 올리지 않은 초안이다. 홈 화면 표시 이름은 「용사를 잡아라」 / "Hunt the Hero" 다.
 
 ## 한국어
 
-- **이름** (30자 이내): 새벽 전에 잡아라
+- **이름** (30자 이내): 용사를 잡아라: 리버스 뱀서라이크
 - **부제** (30자 이내): 몬스터를 소환해 영웅을 사냥하라
 - **홍보 문구**: 이번엔 당신이 몬스터 편입니다. 새벽이 오기 전에 영웅을 쓰러뜨리세요.
 - **키워드** (100자 이내): 리버스,서바이버,로그라이크,몬스터,소환,디펜스,전략,마왕,방치,캐주얼,덱,카드,타워,오펜스
@@ -35,7 +35,7 @@
 
 ## English
 
-- **Name**: Hunt Before Dawn
+- **Name**: Hunt the Hero: Reverse Survivor
 - **Subtitle**: Summon monsters. Hunt the hero.
 - **Promotional text**: This time you command the monsters. Bring the hero down before dawn.
 - **Keywords**: reverse,survivor,roguelike,monster,summon,defense,strategy,horde,casual,deck,card,tower,offense

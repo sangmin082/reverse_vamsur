@@ -13,7 +13,7 @@
 default_platform(:ios)
 
 APP_ID = "com.huntbeforedawn.game"
-APP_NAME = "Hunt Before Dawn"
+APP_NAME = "Hunt the Hero"
 CERTS_REPO = "https://github.com/sangmin082/ios-certificates.git"
 PROJECT = "ios/App/App.xcodeproj"
 

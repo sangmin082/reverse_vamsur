@@ -90,8 +90,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
           "$RUNNER_TEMP/venv/bin/python" scripts/asc.py \
-            --bundle-id com.huntbeforedawn.game --name "새벽 전에 잡아라" \
-            --english-name "Hunt Before Dawn" --allow-missing-app \
+            --bundle-id com.huntbeforedawn.game --name "용사를 잡아라: 리버스 뱀서라이크" \
+            --english-name "Hunt the Hero: Reverse Survivor" --allow-missing-app \
             --min-build "${{ github.run_number }}"
 
       - name: 서명 + TestFlight 업로드

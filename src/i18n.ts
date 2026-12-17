@@ -1,7 +1,7 @@
 // 화면 문구. 기기 언어가 한국어면 한국어, 아니면 영어.
 
 const ko = {
-  title: '새벽 전에 잡아라',
+  title: '용사를 잡아라',
   subtitle: '몬스터를 소환해 영웅을 쓰러뜨려라',
   stage: '스테이지 {n}',
   start: '전투 시작',
@@ -111,7 +111,7 @@ const ko = {
 };
 
 const en: typeof ko = {
-  title: 'Hunt Before Dawn',
+  title: 'Hunt the Hero',
   subtitle: 'Summon monsters. Bring down the hero.',
   stage: 'Stage {n}',
   start: 'Start Battle',

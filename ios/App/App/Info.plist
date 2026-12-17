@@ -12,7 +12,7 @@
 		<string>ko</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-        <string>Hunt Before Dawn</string>
+        <string>Hunt the Hero</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

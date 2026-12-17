@@ -4,7 +4,7 @@
 
 ## 한국어
 
-**새벽 전에 잡아라 (Hunt Before Dawn)**(이하 "앱")는 개인 개발자가 만든 게임입니다.
+**용사를 잡아라: 리버스 뱀서라이크 (Hunt the Hero)**(이하 "앱")는 개인 개발자가 만든 게임입니다.
 
 ### 수집하는 정보
 - 앱 자체는 이름, 이메일, 연락처, 위치 등 개인을 식별하는 정보를 수집하거나 서버로 보내지 않습니다.
@@ -28,7 +28,7 @@ sangmin082.github.io 의 연락처로 문의해 주세요.
 
 ## English
 
-**Hunt Before Dawn** (the "App") is a game made by an independent developer.
+**Hunt the Hero** (the "App") is a game made by an independent developer.
 
 ### Information we collect
 - The App itself does not collect or transmit personally identifying information such as your name, email, contacts or location.
