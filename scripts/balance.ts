@@ -1,5 +1,5 @@
 // 봇 전략별·스테이지별 승률을 출력한다: npm run balance
-import { ARENA, MONSTERS, MonsterId } from '../src/config';
+import { ARENA, MONSTERS, MonsterId, setScreenHeight } from '../src/config';
 import { MetaLevels, NO_META, World } from '../src/sim/world';
 
 type Bot = (n: number) => MonsterId;
@@ -61,6 +61,10 @@ function report(name: string, bot: Bot, stage: number, meta: MetaLevels, seeds: 
 }
 
 {
+  // 화면 높이(가로 720 기준). 16:9 는 1280, 요즘 아이폰은 약 1558. 예: npm run balance -- 1280
+  const height = Number(process.argv[2]) || 1558;
+  setScreenHeight(height);
+  console.log(`화면 높이 ${height} (전장 ${ARENA.w}×${ARENA.h})`);
   const SEEDS = 30;
   console.log('── 스테이지 1, 영구 강화 없음 ──');
   for (const [name, bot] of Object.entries(bots)) report(name, bot, 1, NO_META, SEEDS);
