@@ -14,7 +14,7 @@ setScreenHeight(Math.round(Phaser.Math.Clamp(SCREEN.w * aspect, 1280, 1600)));
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent,
-  backgroundColor: '#120d22',
+  backgroundColor: '#0b1220',
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

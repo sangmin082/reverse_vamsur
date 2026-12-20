@@ -3,7 +3,7 @@ import { SCREEN, heroForStage } from '../config';
 import { StrKey, t } from '../i18n';
 import { persist, save } from '../save';
 import { buyNoAds, noAdsPrice, restorePurchases, storeAvailable } from '../services/purchases';
-import { Button, COLORS, art, counter, dimmer, fit, label, panel, setupCamera } from '../ui/widgets';
+import { Button, COLORS, TEXT, art, counter, dimmer, fit, label, panel, setupCamera } from '../ui/widgets';
 
 export class LobbyScene extends Phaser.Scene {
   private stageText!: Phaser.GameObjects.Text;
@@ -27,48 +27,55 @@ export class LobbyScene extends Phaser.Scene {
 
     // 배경: 아래(언덕)를 화면 아래에 맞춘다
     this.add.image(0, H, 'bg_lobby').setOrigin(0, 1).setDisplaySize(W, 1600);
+    this.add.circle(W - 92, 96, 44, COLORS.moon);
 
-    counter(this, W - 28, 52, 'ic_soul', save.souls, 32);
+    counter(this, 32, 56, 'ic_soul', save.souls, 34, 'left');
 
     // 제목
-    const title = label(this, cx, 176, t('title'), t('title').length > 12 ? 62 : 76, '#ffe27a', true).setOrigin(0.5);
-    title.setStroke('#1e1430', 12).setShadow(0, 7, '#1e1430', 0, true, true);
-    label(this, cx, 252, t('subtitle'), 25, '#e6dcff').setOrigin(0.5).setShadow(0, 2, '#1e1430', 0, false, true);
-    this.tweens.add({ targets: title, y: 170, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    // 세로 배치: 제목, 용사, 버튼, 군단 네 덩어리 사이의 간격을 화면 높이에 맞춰 나눈다
+    const top = Math.round(H * 0.13) - 50;
+    const gap = Math.max(24, (H - top - 1057) / 3);
+    const ty = top + 50;
+    const title = label(this, 40, ty, t('title'), 96, TEXT.cream, true).setOrigin(0, 0.5);
+    if (title.width > W - 190) title.setFontSize(Math.floor((96 * (W - 190)) / title.width));
+    this.add.rectangle(44, ty + 62, 72, 6, COLORS.dawn).setOrigin(0, 0.5);
+    label(this, 40, ty + 98, t('subtitle'), 24, TEXT.dim).setOrigin(0, 0.5);
 
-    // 스테이지 선택
-    const py = Math.round(H * 0.25);
-    panel(this, 60, py, W - 120, 420, COLORS.panel, 0.9);
-    this.stageText = label(this, cx, py + 50, '', 42).setOrigin(0.5);
-    this.cleared = label(this, cx + 150, py + 50, '✓', 34, '#7be07b').setOrigin(0.5);
-    art(this, cx, py + 262, 'fx_shadow', 150);
-    this.heroArt = this.add.image(cx, py + 186, 'h_knight');
-    this.tweens.add({ targets: this.heroArt, y: py + 178, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    this.heroName = label(this, cx, py + 310, '', 32, '#ffe27a').setOrigin(0.5);
-    this.heroDesc = label(this, cx, py + 362, '', 21, COLORS.dim).setOrigin(0.5).setAlign('center').setWordWrapWidth(W - 180);
-    this.prevBtn = new Button(this, 124, py + 190, { w: 76, h: 100, text: '◀', color: COLORS.secondary, onClick: () => this.changeStage(-1) });
-    this.nextBtn = new Button(this, W - 124, py + 190, { w: 76, h: 100, text: '▶', color: COLORS.secondary, onClick: () => this.changeStage(1) });
+    // 이번에 잡을 용사
+    const py = Math.round(top + 165 + gap) + 16;
+    const by = Math.round(py + 454 + gap);
+    this.add.circle(cx, py + 190, 150, COLORS.panel);
+    this.add.circle(cx, py + 190, 150).setStrokeStyle(2, COLORS.line);
+    this.stageText = label(this, cx, py, '', 30, TEXT.moon).setOrigin(0.5);
+    this.cleared = label(this, cx, py, '✓', 28, TEXT.soul).setOrigin(0.5);
+    art(this, cx, py + 286, 'fx_shadow', 170);
+    this.heroArt = this.add.image(cx, py + 190, 'h_knight');
+    this.tweens.add({ targets: this.heroArt, y: py + 182, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.heroName = label(this, cx, py + 384, '', 40, TEXT.cream, true).setOrigin(0.5);
+    this.heroDesc = label(this, cx, py + 430, '', 21, TEXT.dim).setOrigin(0.5).setAlign('center').setWordWrapWidth(W - 160);
+    this.prevBtn = new Button(this, 92, py + 190, { w: 72, h: 96, text: '‹', size: 44, onClick: () => this.changeStage(-1) });
+    this.nextBtn = new Button(this, W - 92, py + 190, { w: 72, h: 96, text: '›', size: 44, onClick: () => this.changeStage(1) });
 
-    new Button(this, cx, py + 510, { w: 500, h: 120, text: t('start'), size: 44, onClick: () => this.scene.start('game') });
-    new Button(this, cx - 130, py + 640, { w: 240, h: 88, text: t('upgrades'), color: COLORS.secondary, onClick: () => this.scene.start('upgrade') });
-    new Button(this, cx + 130, py + 640, { w: 240, h: 88, text: t('settings'), color: COLORS.secondary, onClick: () => this.openSettings() });
+    new Button(this, cx, by + 56, { w: W - 80, h: 112, text: t('start'), size: 38, kind: 'primary', onClick: () => this.scene.start('game') });
+    const half = (W - 80 - 16) / 2;
+    new Button(this, 40 + half / 2, by + 168, { w: half, h: 88, text: t('upgrades'), onClick: () => this.scene.start('upgrade') });
+    new Button(this, W - 40 - half / 2, by + 168, { w: half, h: 88, text: t('settings'), onClick: () => this.openSettings() });
 
     // 언덕 위의 내 군단
-    const baseY = Math.max(py + 780, H - 150);
-    const crew: [string, number, number][] = [['m_brute', 110, 150], ['m_mage', 250, 116], ['m_bats_a', 380, 84], ['m_bomber', 500, 104], ['m_totem', 620, 130]];
+    const baseY = H - 124;
+    const crew: [string, number, number][] = [['m_brute', 104, 140], ['m_mage', 242, 112], ['m_bats_a', 366, 80], ['m_bomber', 486, 104], ['m_totem', 616, 124]];
     crew.forEach(([key, x, size], i) => {
       const owned = i < 3 || save.unlocked.includes(key.slice(2) as never);
-      art(this, x, baseY + 52, 'fx_shadow', size * 0.9).setAlpha(0.7);
-      const img = art(this, x, baseY + (key === 'm_bats_a' ? -40 : 0), key, size);
-      if (!owned) img.setTintFill(0x241634);
-      this.tweens.add({ targets: img, y: img.y - 8, duration: 700 + i * 130, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      art(this, x, baseY + 52, 'fx_shadow', size * 0.9);
+      const img = art(this, x, baseY + (key === 'm_bats_a' ? -36 : 0), key, size);
+      if (!owned) img.setTintFill(COLORS.line);
+      this.tweens.add({ targets: img, y: img.y - 6, duration: 800 + i * 130, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     });
 
     if (save.runs === 0) {
-      const ty = py + 716;
-      if (baseY - ty > 190) {
-        label(this, cx, ty, t('howto'), 21, '#e6dcff').setOrigin(0.5, 0).setAlign('center').setLineSpacing(6)
-          .setWordWrapWidth(W - 80).setShadow(0, 2, '#1e1430', 0, false, true);
+      const hy = by + 212 + (gap - 80) / 2;
+      if (gap >= 100) {
+        label(this, cx, hy, t('howto'), 19, TEXT.dim).setOrigin(0.5, 0).setAlign('center').setLineSpacing(3).setWordWrapWidth(W - 80);
       }
     }
 
@@ -85,10 +92,10 @@ export class LobbyScene extends Phaser.Scene {
   private refreshStage() {
     const def = heroForStage(save.stage);
     this.stageText.setText(t('stage', { n: save.stage }));
-    this.cleared.setVisible(save.stage <= save.maxStage).setX(SCREEN.w / 2 + this.stageText.width / 2 + 30);
+    this.cleared.setVisible(save.stage <= save.maxStage).setX(SCREEN.w / 2 + this.stageText.width / 2 + 22);
     this.heroName.setText(t(`hero.${def.id}` as StrKey));
     this.heroDesc.setText(t(`hero.${def.id}.desc` as StrKey));
-    fit(this.heroArt.setTexture(`h_${def.id}`), 170);
+    fit(this.heroArt.setTexture(`h_${def.id}`), 200);
     this.prevBtn.setEnabled(save.stage > 1);
     this.nextBtn.setEnabled(save.stage <= save.maxStage);
   }
@@ -99,14 +106,15 @@ export class LobbyScene extends Phaser.Scene {
     const cx = W / 2;
     const layer = this.add.container(0, 0).setDepth(20);
     const rows = storeAvailable() ? 4 : 2;
-    const ph = 130 + rows * 108 + 130;
+    const ph = 120 + rows * 104 + 120;
     const py = (H - ph) / 2;
-    layer.add([dimmer(this, W, H), panel(this, 70, py, W - 140, ph), label(this, cx, py + 62, t('settings'), 40).setOrigin(0.5)]);
+    const bw = W - 200;
+    layer.add([dimmer(this, W, H), panel(this, 60, py, W - 120, ph), label(this, cx, py + 62, t('settings'), 40, TEXT.cream, true).setOrigin(0.5)]);
 
     const toggle = (y: number, key: 'sound' | 'haptics') => {
-      const text = () => `${t(key)}: ${save[key] ? t('on') : t('off')}`;
+      const text = () => `${t(key)}  ${save[key] ? t('on') : t('off')}`;
       const b: Button = new Button(this, cx, y, {
-        w: 440, h: 88, text: text(), color: COLORS.secondary,
+        w: bw, h: 88, text: text(),
         onClick: () => {
           save[key] = !save[key];
           persist();
@@ -115,28 +123,28 @@ export class LobbyScene extends Phaser.Scene {
       });
       layer.add(b);
     };
-    let y = py + 160;
+    let y = py + 156;
     toggle(y, 'sound');
-    toggle((y += 108), 'haptics');
+    toggle((y += 104), 'haptics');
 
     if (storeAvailable()) {
-      const buy: Button = new Button(this, cx, (y += 108), {
-        w: 440, h: 92, text: save.noAds ? `${t('removeAds')} ✓` : t('removeAds'), sub: save.noAds ? t('purchased') : t('removeAdsDesc'),
-        size: 26, color: COLORS.green,
+      const buy: Button = new Button(this, cx, (y += 104), {
+        w: bw, h: 92, text: save.noAds ? `${t('removeAds')} ✓` : t('removeAds'), sub: save.noAds ? t('purchased') : t('removeAdsDesc'),
+        size: 26, kind: 'reward',
         onClick: async () => {
           if (await buyNoAds()) buy.setLabel(`${t('removeAds')} ✓`, t('purchased')).setEnabled(false);
         },
       });
       buy.setEnabled(!save.noAds);
       if (!save.noAds) void noAdsPrice().then((p) => p && buy.active && buy.setLabel(`${t('removeAds')}  ${p}`));
-      const restore: Button = new Button(this, cx, (y += 108), {
-        w: 440, h: 88, text: t('restore'), color: COLORS.secondary, size: 26,
+      const restore: Button = new Button(this, cx, (y += 104), {
+        w: bw, h: 88, text: t('restore'), size: 26,
         onClick: async () => {
           if (await restorePurchases()) buy.setLabel(`${t('removeAds')} ✓`, t('purchased')).setEnabled(false);
         },
       });
       layer.add([buy, restore]);
     }
-    layer.add(new Button(this, cx, y + 124, { w: 300, h: 88, text: t('back'), onClick: () => layer.destroy() }));
+    layer.add(new Button(this, cx, y + 116, { w: 260, h: 84, text: t('back'), kind: 'primary', onClick: () => layer.destroy() }));
   }
 }

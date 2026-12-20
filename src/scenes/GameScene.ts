@@ -6,7 +6,7 @@ import { maybeShowInterstitial, rewardNeedsAd, showRewarded } from '../services/
 import { hapticHeavy, hapticResult, hapticTap } from '../services/haptics';
 import { sfx } from '../services/sfx';
 import { Monster, PactId, World } from '../sim/world';
-import { Button, COLORS, RES, art, dimmer, drawPlate, label, panel, setupCamera } from '../ui/widgets';
+import { Button, COLORS, RES, TEXT, art, dimmer, drawBox, label, panel, setupCamera } from '../ui/widgets';
 
 type Img = Phaser.GameObjects.Image;
 
@@ -116,7 +116,7 @@ export class GameScene extends Phaser.Scene {
     const bg = this.add.image(ARENA.x, ARENA.y, 'bg_field').setOrigin(0, 0).setDisplaySize(720, 1200);
     bg.setCrop(0, 0, bg.frame.width, ARENA.h * RES);
     put(bg, Z.bg);
-    this.dawn = put(this.add.rectangle(ARENA.x, ARENA.y, ARENA.w, ARENA.h, 0xff9a5a, 0).setOrigin(0, 0), Z.dawn);
+    this.dawn = put(this.add.rectangle(ARENA.x, ARENA.y, ARENA.w, ARENA.h, COLORS.dawn, 0).setOrigin(0, 0), Z.dawn);
     this.ground = put(this.add.graphics(), Z.ground);
     this.ward = put(this.add.image(h.x, h.y, 'fx_ward'), Z.ward);
     this.aura = put(this.add.image(h.x, h.y, 'fx_aura').setVisible(false), Z.aura);
@@ -130,36 +130,36 @@ export class GameScene extends Phaser.Scene {
     const w = this.world;
     this.ui = this.add.graphics();
 
-    // 상단: 영웅 초상, 체력, 남은 시간
-    art(this, 54, 56, `h_${w.hero.def.id}`, 76);
-    this.heroText = label(this, 104, 10, '', 23);
-    this.hpText = label(this, 104 + 105, 57, '', 17).setOrigin(0.5);
-    art(this, 384, 44, 'ic_clock', 40);
-    this.timerText = label(this, 462, 40, '', 46).setOrigin(0.5);
-    label(this, 462, 80, t('untilDawn'), 17, '#a89fc8').setOrigin(0.5);
-    this.speedBtn = new Button(this, 598, 54, {
-      w: 64, h: 62, text: `${this.speed}x`, size: 24, color: COLORS.secondary,
+    // 상단: 용사 초상, 체력, 남은 시간
+    art(this, 54, 56, `h_${w.hero.def.id}`, 70);
+    this.heroText = label(this, 104, 12, '', 20);
+    this.hpText = label(this, 324, 14, '', 17, TEXT.dim).setOrigin(1, 0);
+    art(this, 384, 46, 'ic_dawn', 46);
+    this.timerText = label(this, 418, 44, '', 46).setOrigin(0, 0.5);
+    label(this, 420, 88, t('untilDawn'), 15, TEXT.dim).setOrigin(0, 0.5);
+    this.speedBtn = new Button(this, 598, 56, {
+      w: 64, h: 64, text: `${this.speed}x`, size: 22,
       onClick: () => {
         this.speed = this.speed >= 2 ? 1 : 2;
         this.speedBtn.setLabel(`${this.speed}x`);
       },
     });
-    new Button(this, 672, 54, { w: 64, h: 62, text: 'II', size: 24, color: COLORS.secondary, onClick: () => this.openPause() });
+    new Button(this, 672, 56, { w: 64, h: 64, text: 'II', size: 22, onClick: () => this.openPause() });
 
     // 하단: 마나, 스킬, 카드
     const y0 = this.panelY;
-    art(this, 38, y0 + 28, 'ic_mana', 38);
-    this.manaText = label(this, 62, y0 + 28, '', 26, '#9fd0ff').setOrigin(0, 0.5);
+    art(this, 36, y0 + 34, 'ic_mana', 34);
+    this.manaText = label(this, 60, y0 + 34, '', 30, TEXT.mana).setOrigin(0, 0.5);
 
     SKILL_ORDER.forEach((id, i) => {
-      const rect = new Phaser.Geom.Rectangle(16 + i * 348, y0 + 54, 340, 70);
+      const rect = new Phaser.Geom.Rectangle(16 + i * 348, y0 + 64, 340, 68);
       this.skillViews.push({
         id,
         rect,
-        icon: art(this, rect.x + 40, rect.centerY, `ic_${id}`, 52),
-        name: label(this, rect.x + 78, rect.y + 6, t(`skill.${id}` as StrKey), 25),
-        desc: label(this, rect.x + 78, rect.y + 38, t(`skill.${id}.desc` as StrKey), 17, COLORS.dim),
-        timer: label(this, rect.right - 18, rect.centerY, '', 30, '#ffe27a').setOrigin(1, 0.5),
+        icon: art(this, rect.x + 38, rect.centerY, `ic_${id}`, 40),
+        name: label(this, rect.x + 72, rect.y + 7, t(`skill.${id}` as StrKey), 22),
+        desc: label(this, rect.x + 72, rect.y + 37, t(`skill.${id}.desc` as StrKey), 16, TEXT.dim),
+        timer: label(this, rect.right - 18, rect.centerY, '', 30, TEXT.dim).setOrigin(1, 0.5),
       });
     });
 
@@ -169,21 +169,19 @@ export class GameScene extends Phaser.Scene {
     const small = ids.length >= 5;
     ids.forEach((id, i) => {
       const def = MONSTERS[id];
-      const rect = new Phaser.Geom.Rectangle(16 + i * (cw + gap), y0 + 142, cw, 190);
-      const img = art(this, rect.centerX + (small ? 6 : 0), rect.y + 62, `m_${id === 'bats' ? 'bats_a' : id}`, Math.min(CARD_ART[id], cw - 24));
-      art(this, rect.x + 24, rect.y + 24, 'ic_mana', 40);
+      const rect = new Phaser.Geom.Rectangle(16 + i * (cw + gap), y0 + 146, cw, 188);
+      const img = art(this, rect.centerX, rect.y + 74, `m_${id === 'bats' ? 'bats_a' : id}`, Math.min(CARD_ART[id], cw - 28));
       const texts = [
-        label(this, rect.centerX, rect.y + 112, t(`m.${id}` as StrKey), small ? 21 : 25).setOrigin(0.5, 0),
-        label(this, rect.centerX, rect.y + 146, t(`m.${id}.desc` as StrKey), small ? 15 : 17, COLORS.dim).setOrigin(0.5, 0)
+        label(this, rect.centerX, rect.y + 122, t(`m.${id}` as StrKey), small ? 19 : 22).setOrigin(0.5, 0),
+        label(this, rect.centerX, rect.y + 152, t(`m.${id}.desc` as StrKey), small ? 14 : 16, TEXT.dim).setOrigin(0.5, 0)
           .setAlign('center').setWordWrapWidth(cw - 10),
-        label(this, rect.x + 24, rect.y + 27, String(def.cost), 23).setOrigin(0.5).setShadow(0, 2, '#1e1430', 0, false, true),
+        label(this, rect.x + 26, rect.y + 26, String(def.cost), 22, TEXT.ink).setOrigin(0.5).setDepth(1),
       ];
-      if (id === 'bats') texts.push(label(this, rect.right - 12, rect.y + 8, `×${def.count}`, 20, '#ffe27a').setOrigin(1, 0));
+      if (id === 'bats') texts.push(label(this, rect.right - 12, rect.y + 10, `×${def.count}`, 18, TEXT.moon).setOrigin(1, 0));
       this.cards.push({ id, rect, img, texts });
     });
 
-    const hint = label(this, SCREEN.w / 2, ARENA.y + ARENA.h - 50, t('hint'), 24, '#f0eaff').setOrigin(0.5)
-      .setShadow(0, 2, '#1e1430', 0, false, true);
+    const hint = label(this, SCREEN.w / 2, ARENA.y + ARENA.h - 50, t('hint'), 22).setOrigin(0.5);
     this.tweens.add({ targets: hint, alpha: 0, delay: 6000, duration: 800 });
   }
 
@@ -238,17 +236,17 @@ export class GameScene extends Phaser.Scene {
     for (const e of w.events) {
       switch (e.type) {
         case 'levelup':
-          this.floatText(w.hero.x, w.hero.y - 62, `LV UP! ${t(`up.${e.upgrade}` as StrKey)}`, '#ffe27a', 24, true);
+          this.floatText(w.hero.x, w.hero.y - 62, `LV UP! ${t(`up.${e.upgrade}` as StrKey)}`, TEXT.moon, 22, true);
           this.burst(w.hero.x, w.hero.y, 'fx_aura', 60, 220, 500);
           sfx('levelup');
           break;
         case 'heroHit':
-          this.floatText(w.hero.x + Phaser.Math.Between(-18, 18), w.hero.y - 40, `-${e.amount}`, '#ff7a7a', e.amount >= 10 ? 30 : 21);
+          this.floatText(w.hero.x + Phaser.Math.Between(-18, 18), w.hero.y - 40, `-${e.amount}`, TEXT.red, e.amount >= 10 ? 28 : 20);
           sfx('hit');
           if (e.amount >= 10) hapticTap();
           break;
         case 'reject':
-          this.floatText(SCREEN.w / 2, ARENA.y + ARENA.h - 110, t(`reject.${e.reason}` as StrKey), '#ffb0b0', 24, true);
+          this.floatText(SCREEN.w / 2, ARENA.y + ARENA.h - 110, t(`reject.${e.reason}` as StrKey), TEXT.cream, 22, true);
           sfx('deny');
           break;
         case 'summon':
@@ -278,7 +276,7 @@ export class GameScene extends Phaser.Scene {
   private floatText(x: number, y: number, s: string, color: string, size: number, important = false) {
     if (!important && this.floaters >= MAX_FLOATERS) return;
     this.floaters++;
-    const tx = label(this, x, y, s, size, color).setOrigin(0.5).setStroke('#1e1430', 6).setDepth(5);
+    const tx = label(this, x, y, s, size, color).setOrigin(0.5).setStroke('#0b1220', 6).setDepth(5);
     this.tweens.add({
       targets: tx, y: y - 50, alpha: 0, duration: 950, ease: 'Cubic.out',
       onComplete: () => {
@@ -329,7 +327,7 @@ export class GameScene extends Phaser.Scene {
 
     // 새벽이 다가올수록 붉게 밝아진다
     const dawn = Phaser.Math.Clamp(w.time / w.duration, 0, 1);
-    this.dawn.setFillStyle(0xff9a5a, dawn * dawn * 0.3);
+    this.dawn.setFillStyle(COLORS.dawn, dawn * dawn * 0.22);
 
     // 토템의 둔화 범위
     const g = this.ground;
@@ -338,7 +336,7 @@ export class GameScene extends Phaser.Scene {
       if (!m.def.slowAura) continue;
       g.fillStyle(m.def.color, 0.1);
       g.fillCircle(m.x, m.y, m.def.slowAura.radius);
-      g.lineStyle(3, 0xe08cff, 0.4);
+      g.lineStyle(2, m.def.color, 0.5);
       g.strokeCircle(m.x, m.y, m.def.slowAura.radius);
     }
 
@@ -401,7 +399,7 @@ export class GameScene extends Phaser.Scene {
       const by = m.y - UNIT_SIZE[m.def.id] * 0.78;
       b.fillStyle(COLORS.ink, 1);
       b.fillRoundedRect(m.x - bw / 2 - 2, by - 2, bw + 4, 10, 4);
-      b.fillStyle(0xff6b6b, 1);
+      b.fillStyle(COLORS.cream, 1);
       b.fillRoundedRect(m.x - bw / 2, by, Math.max(3, bw * Math.max(0, m.hp / m.maxHp)), 6, 3);
     }
 
@@ -414,7 +412,7 @@ export class GameScene extends Phaser.Scene {
     if (Math.abs(h.dirX) > 0.15) this.heroImg.setFlipX(h.dirX < 0);
     this.heroImg.setDepth(Z.unit + h.y / 10000);
     this.heroShadow.setPosition(h.x, h.y + 16);
-    if (h.flash > 0) this.heroImg.setTintFill(0xff6b6b);
+    if (h.flash > 0) this.heroImg.setTintFill(0xffffff);
     else if (h.slowed) this.heroImg.setTint(0x9fc4ff);
     else this.heroImg.clearTint();
 
@@ -442,61 +440,40 @@ export class GameScene extends Phaser.Scene {
     ui.fillStyle(COLORS.bg, 1);
     ui.fillRect(0, 0, SCREEN.w, ARENA.y);
     ui.fillRect(0, y0, SCREEN.w, SCREEN.h - y0);
-    ui.fillStyle(COLORS.panelLine, 1);
-    ui.fillRect(0, ARENA.y - 4, SCREEN.w, 4);
-    ui.fillRect(0, y0, SCREEN.w, 4);
+    ui.fillStyle(COLORS.line, 1);
+    ui.fillRect(0, ARENA.y - 2, SCREEN.w, 2);
+    ui.fillRect(0, y0, SCREEN.w, 2);
 
-    // 영웅 초상 틀
-    ui.fillStyle(COLORS.ink, 1);
-    ui.fillCircle(54, 54, 44);
-    ui.fillStyle(0x3a2f63, 1);
-    ui.fillCircle(54, 54, 40);
+    // 용사 초상 자리
+    ui.fillStyle(COLORS.panel, 1);
+    ui.fillCircle(54, 56, 40);
 
     // 체력·경험치
     const bx = 104;
-    const bw = 210;
-    ui.fillStyle(COLORS.ink, 1);
-    ui.fillRoundedRect(bx - 3, 41, bw + 6, 32, 10);
-    ui.fillStyle(0x3a2540, 1);
-    ui.fillRoundedRect(bx, 44, bw, 26, 8);
+    const bw = 220;
+    drawBox(ui, bx, 46, bw, 20, COLORS.panel, 10);
     const ratio = Phaser.Math.Clamp(h.hp / h.maxHp, 0, 1);
-    if (ratio > 0) {
-      ui.fillStyle(0xff5a5a, 1);
-      ui.fillRoundedRect(bx, 44, Math.max(14, bw * ratio), 26, 8);
-      ui.fillStyle(0xffffff, 0.25);
-      ui.fillRoundedRect(bx + 4, 47, Math.max(6, bw * ratio - 8), 8, 4);
-    }
-    ui.fillStyle(COLORS.ink, 1);
-    ui.fillRoundedRect(bx - 3, 77, bw + 6, 14, 6);
-    ui.fillStyle(0x58e0ff, 1);
-    ui.fillRoundedRect(bx, 80, Math.max(4, bw * (h.xp / h.xpNeed)), 8, 4);
+    if (ratio > 0) drawBox(ui, bx, 46, Math.max(20, bw * ratio), 20, COLORS.red, 10);
+    drawBox(ui, bx, 76, bw, 6, COLORS.panel, 3);
+    drawBox(ui, bx, 76, Math.max(6, bw * Math.min(1, h.xp / h.xpNeed)), 6, COLORS.moon, 3);
     this.heroText.setText(`${t(`hero.${h.def.id}` as StrKey)}  ${t('heroLv', { n: h.level })}`);
     this.hpText.setText(`${Math.ceil(h.hp)} / ${h.maxHp}`);
 
     const left = Math.ceil(w.timeLeft);
     this.timerText.setText(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
-    this.timerText.setColor(left <= 30 ? '#ff9a6b' : '#ffffff');
+    this.timerText.setColor(left <= 30 ? TEXT.dawn : TEXT.cream);
 
     // 마나
     const max = w.manaMax;
-    const x0 = 118;
-    const pipGap = 5;
-    const pipW = (SCREEN.w - x0 - 20 - (max - 1) * pipGap) / max;
+    const x0 = 116;
+    const pipGap = 6;
+    const pipW = (SCREEN.w - x0 - 16 - (max - 1) * pipGap) / max;
     for (let i = 0; i < max; i++) {
       const x = x0 + i * (pipW + pipGap);
-      ui.fillStyle(COLORS.ink, 1);
-      ui.fillRoundedRect(x - 2, y0 + 13, pipW + 4, 30, 8);
-      ui.fillStyle(0x1f2b55, 1);
-      ui.fillRoundedRect(x, y0 + 15, pipW, 26, 6);
       const fill = Phaser.Math.Clamp(w.mana - i, 0, 1);
-      if (fill > 0) {
-        ui.fillStyle(fill >= 1 ? 0x4aa8ff : 0x2f6fc0, 1);
-        ui.fillRoundedRect(x, y0 + 15, Math.max(8, pipW * fill), 26, 6);
-        if (fill >= 1) {
-          ui.fillStyle(0xffffff, 0.3);
-          ui.fillRoundedRect(x + 4, y0 + 18, pipW - 8, 7, 3);
-        }
-      }
+      drawBox(ui, x, y0 + 22, pipW, 24, COLORS.panel, 6);
+      if (fill >= 1) drawBox(ui, x, y0 + 22, pipW, 24, COLORS.mana, 6);
+      else if (fill > 0) drawBox(ui, x, y0 + 22, Math.max(12, pipW * fill), 24, COLORS.mana, 6, undefined, 0, 0.45);
     }
     this.manaText.setText(String(Math.floor(w.mana)));
 
@@ -505,18 +482,17 @@ export class GameScene extends Phaser.Scene {
       const s = w.skills[sv.id];
       const def = SKILLS[sv.id];
       const ready = s.cooldown <= 0;
+      const active = s.active > 0;
       const r = sv.rect;
-      drawPlate(ui, r.x, r.y, r.width, r.height - 6, ready ? COLORS.secondary : 0x2a2244, COLORS.secondaryDark, 14);
+      drawBox(ui, r.x, r.y, r.width, r.height, COLORS.panel, 14, ready || active ? def.color : COLORS.line, ready || active ? 3 : 2);
+      if (active) drawBox(ui, r.x, r.y, r.width, r.height, def.color, 14, undefined, 0, 0.22);
       if (!ready) {
+        // 재사용 대기: 아래쪽 띠가 차오른다
         const total = def.cooldown * w.mods.skillCooldown;
-        ui.fillStyle(def.color, 0.3);
-        ui.fillRoundedRect(r.x, r.y, Math.max(16, r.width * (1 - s.cooldown / total)), r.height - 6, 14);
+        ui.fillStyle(def.color, 0.9);
+        ui.fillRect(r.x + 14, r.bottom - 8, (r.width - 28) * (1 - s.cooldown / total), 3);
       }
-      if (ready || s.active > 0) {
-        ui.lineStyle(s.active > 0 ? 5 : 3, def.color, 1);
-        ui.strokeRoundedRect(r.x + 2, r.y + 2, r.width - 4, r.height - 10, 12);
-      }
-      const a = ready ? 1 : 0.5;
+      const a = ready || active ? 1 : 0.4;
       sv.icon.setAlpha(a);
       sv.name.setAlpha(a);
       sv.desc.setAlpha(a);
@@ -528,15 +504,10 @@ export class GameScene extends Phaser.Scene {
       const affordable = w.mana >= MONSTERS[c.id].cost;
       const sel = this.selected === c.id;
       const r = c.rect;
-      drawPlate(ui, r.x, r.y, r.width, r.height - 6, sel ? COLORS.panelHi : COLORS.panel, 0x171028, 16);
-      // 그림 뒤 둥근 빛
-      ui.fillStyle(MONSTERS[c.id].color, sel ? 0.28 : 0.16);
-      ui.fillCircle(r.centerX, r.y + 62, Math.min(48, r.width * 0.36));
-      if (sel) {
-        ui.lineStyle(5, COLORS.gold, 1);
-        ui.strokeRoundedRect(r.x + 1, r.y + 1, r.width - 2, r.height - 8, 15);
-      }
-      c.img.setAlpha(affordable ? 1 : 0.4);
+      drawBox(ui, r.x, r.y, r.width, r.height, sel ? COLORS.panel : COLORS.field, 16, sel ? COLORS.moon : COLORS.line, sel ? 4 : 2);
+      ui.fillStyle(COLORS.mana, affordable ? 1 : 0.35);
+      ui.fillCircle(r.x + 26, r.y + 26, 17);
+      c.img.setAlpha(affordable ? 1 : 0.35);
       for (const tx of c.texts) tx.setAlpha(affordable ? 1 : 0.45);
     }
   }
@@ -555,7 +526,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private heading(x: number, y: number, s: string, size: number, color: string) {
-    return label(this, x, y, s, size, color, true).setOrigin(0.5).setStroke('#1e1430', 10).setShadow(0, 6, '#1e1430', 0, true, true);
+    return label(this, x, y, s, size, color, true).setOrigin(0.5);
   }
 
   private openPacts(pacts: PactId[]) {
@@ -564,13 +535,13 @@ export class GameScene extends Phaser.Scene {
     const top = Math.round(SCREEN.h * 0.2);
     sfx('pact');
     c.add([
-      this.heading(cx, top, t('pactTitle'), 60, '#d9b8ff'),
-      label(this, cx, top + 62, t('pactSub'), 25, COLORS.dim).setOrigin(0.5),
+      this.heading(cx, top, t('pactTitle'), 60, TEXT.cream),
+      label(this, cx, top + 62, t('pactSub'), 23, TEXT.dim).setOrigin(0.5),
     ]);
     pacts.forEach((id, i) => {
       const y = top + 200 + i * 172;
       const b = new Button(this, cx, y, {
-        w: 610, h: 150, color: COLORS.secondary, size: 33, icon: 'ic_pact',
+        w: 620, h: 140, size: 30, icon: 'ic_pact',
         text: t(`pact.${id}` as StrKey),
         sub: t(`pact.${id}.desc` as StrKey),
         onClick: () => {
@@ -591,10 +562,10 @@ export class GameScene extends Phaser.Scene {
     const cx = SCREEN.w / 2;
     const top = Math.round(SCREEN.h * 0.3);
     c.add([
-      this.heading(cx, top, t('extendTitle'), 54, '#ffb38a'),
-      label(this, cx, top + 70, t('extendSub', { n: Math.ceil((w.hero.hp / w.hero.maxHp) * 100) }), 27, '#e6dcff').setOrigin(0.5),
+      this.heading(cx, top, t('extendTitle'), 54, TEXT.dawn),
+      label(this, cx, top + 70, t('extendSub', { n: Math.ceil((w.hero.hp / w.hero.maxHp) * 100) }), 25, TEXT.dim).setOrigin(0.5),
       new Button(this, cx, top + 200, {
-        w: 540, h: 116, size: 34, text: t('extend'), icon: 'ic_clock', color: COLORS.green,
+        w: 560, h: 116, size: 32, text: t('extend'), icon: 'ic_dawn', kind: 'reward',
         sub: rewardNeedsAd() ? t('adTag') : undefined,
         onClick: async () => {
           const ok = await showRewarded('extend');
@@ -602,7 +573,7 @@ export class GameScene extends Phaser.Scene {
           if (ok) w.extendTime();
         },
       }),
-      new Button(this, cx, top + 336, { w: 320, h: 88, color: COLORS.secondary, text: t('giveUp'), onClick: () => this.closeOverlay() }),
+      new Button(this, cx, top + 336, { w: 320, h: 88, text: t('giveUp'), onClick: () => this.closeOverlay() }),
     ]);
   }
 
@@ -627,17 +598,17 @@ export class GameScene extends Phaser.Scene {
       t('rLevel', { n: w.hero.level }),
       t('rSummoned', { n: w.stats.summoned }),
     ];
-    const title = this.heading(cx, top, win ? t('win') : t('lose'), 68, win ? '#ffe27a' : '#ff9a9a');
+    const title = this.heading(cx, top, win ? t('win') : t('lose'), 68, win ? TEXT.moon : TEXT.dawn);
     title.setScale(0.4);
     this.tweens.add({ targets: title, scale: 1, duration: 420, ease: 'Back.out' });
     // 승리하면 쓰러진 영웅, 패배하면 당당한 영웅
     const hero = art(this, cx, top + 150, `h_${w.hero.def.id}`, 130);
-    if (win) hero.setAngle(90).setTint(0x9a8fb8);
-    const soulText = label(this, cx + 24, top + 520, `+${souls}`, 46, '#7fe0ff').setOrigin(0.5);
+    if (win) hero.setAngle(90).setTint(0x7284a8);
+    const soulText = label(this, cx + 24, top + 520, `+${souls}`, 46, TEXT.soul).setOrigin(0.5);
     const soulIcon = art(this, cx - soulText.width / 2 - 14, top + 518, 'ic_soul', 52);
     c.add([
       title,
-      label(this, cx, top + 68, win ? t('winSub') : t('loseSub'), 28, '#e6dcff').setOrigin(0.5),
+      label(this, cx, top + 68, win ? t('winSub') : t('loseSub'), 24, TEXT.dim).setOrigin(0.5),
       hero,
       panel(this, 110, top + 238, SCREEN.w - 220, 214),
       label(this, cx, top + 345, lines.join('\n'), 27).setOrigin(0.5).setAlign('center').setLineSpacing(8),
@@ -646,14 +617,14 @@ export class GameScene extends Phaser.Scene {
     ]);
 
     const double: Button = new Button(this, cx, top + 616, {
-      w: 460, h: 100, size: 32, color: COLORS.green, icon: 'ic_soul', text: t('double'),
+      w: 460, h: 100, size: 30, kind: 'reward', icon: 'ic_soul', text: t('double'),
       sub: rewardNeedsAd() ? t('adTag') : undefined,
       onClick: async () => {
         double.setEnabled(false);
         if (await showRewarded('double')) {
           save.souls += souls;
           persist();
-          soulText.setText(`+${souls * 2}`).setColor('#ffe27a');
+          soulText.setText(`+${souls * 2}`).setColor(TEXT.moon);
           soulIcon.setX(cx - soulText.width / 2 - 14);
           this.tweens.add({ targets: soulText, scale: 1.3, duration: 160, yoyo: true });
           sfx('levelup');
@@ -675,11 +646,11 @@ export class GameScene extends Phaser.Scene {
     };
     c.add([
       new Button(this, cx, top + 736, {
-        w: 460, h: 108, size: 36,
+        w: 460, h: 104, size: 34, kind: 'primary',
         text: win ? t('next') : t('retry'),
         onClick: () => void leave('game', win ? w.stage + 1 : undefined),
       }),
-      new Button(this, cx, top + 856, { w: 300, h: 88, color: COLORS.secondary, text: t('lobby'), onClick: () => void leave('lobby') }),
+      new Button(this, cx, top + 856, { w: 300, h: 84, text: t('lobby'), onClick: () => void leave('lobby') }),
     ]);
   }
 
@@ -689,10 +660,10 @@ export class GameScene extends Phaser.Scene {
     const cx = SCREEN.w / 2;
     const top = Math.round(SCREEN.h * 0.34);
     c.add([
-      this.heading(cx, top, t('paused'), 58, '#ffffff'),
-      new Button(this, cx, top + 140, { w: 400, h: 108, size: 36, text: t('resume'), onClick: () => this.closeOverlay() }),
+      this.heading(cx, top, t('paused'), 58, TEXT.cream),
+      new Button(this, cx, top + 140, { w: 400, h: 104, size: 34, kind: 'primary', text: t('resume'), onClick: () => this.closeOverlay() }),
       new Button(this, cx, top + 266, {
-        w: 300, h: 88, color: COLORS.secondary, text: t('quit'),
+        w: 300, h: 84, text: t('quit'),
         onClick: () => {
           this.overlay = null;
           this.scene.start('lobby');

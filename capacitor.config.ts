@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.huntbeforedawn.game',
   appName: 'Hunt the Hero',
   webDir: 'dist',
-  backgroundColor: '#120d22',
+  backgroundColor: '#0b1220',
   ios: { contentInset: 'never' },
 };
 

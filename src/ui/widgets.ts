@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { sfx } from '../services/sfx';
 
-const FALLBACK = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
+const FALLBACK = '"Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif';
 /** 본문·버튼 글꼴 */
-export const FONT = `"Jua", ${FALLBACK}`;
-/** 제목 글꼴 */
-export const TITLE_FONT = `"Black Han Sans", "Jua", ${FALLBACK}`;
+export const FONT = `"Noto Sans KR", ${FALLBACK}`;
+/** 제목·큰 숫자 글꼴 */
+export const TITLE_FONT = `"Black Han Sans", "Noto Sans KR", ${FALLBACK}`;
 
 /**
  * 내부 렌더링 배율. 게임 좌표는 가로 720 기준이고, 캔버스는 그 RES 배로 그려 선명하게 한다.
@@ -17,30 +17,40 @@ export function setupCamera(scene: Phaser.Scene) {
   scene.cameras.main.setOrigin(0, 0).setZoom(RES);
 }
 
+/** 팔레트. art/gen.mjs 의 P 와 같은 값이다. */
 export const COLORS = {
-  ink: 0x1e1430,
-  bg: 0x120d22,
-  panel: 0x241b3f,
-  panelHi: 0x33285a,
-  panelLine: 0x4a3d78,
-  primary: 0x7a52ff,
-  primaryDark: 0x4b2fb0,
-  secondary: 0x3a2f63,
-  secondaryDark: 0x241b3f,
-  green: 0x2fa37a,
-  greenDark: 0x1c6e52,
-  gold: 0xffe27a,
-  soul: 0x7fe0ff,
-  dim: '#b9b0d8',
+  ink: 0x0b1220,
+  bg: 0x0b1220,
+  field: 0x121c2e,
+  panel: 0x1b2942,
+  line: 0x2a3b5e,
+  cream: 0xf4ebdd,
+  dawn: 0xff6a3d,
+  moon: 0xffd166,
+  mana: 0x4cc9f0,
+  soul: 0x7ae3b5,
+  red: 0xef476f,
+};
+/** 글자색 */
+export const TEXT = {
+  cream: '#f4ebdd',
+  dim: '#8c9ab5',
+  ink: '#0b1220',
+  dawn: '#ff6a3d',
+  moon: '#ffd166',
+  mana: '#4cc9f0',
+  soul: '#7ae3b5',
+  red: '#ef476f',
 };
 
-export function label(scene: Phaser.Scene, x: number, y: number, s: string, size: number, color = '#ffffff', title = false) {
+export function label(scene: Phaser.Scene, x: number, y: number, s: string, size: number, color: string = TEXT.cream, title = false) {
   return scene.add.text(x, y, s, {
     fontFamily: title ? TITLE_FONT : FONT,
+    fontStyle: title ? 'normal' : '700',
     fontSize: `${size}px`,
     color,
     resolution: RES,
-    padding: { x: 2, y: 4 },
+    padding: { x: 2, y: 3 },
   });
 }
 
@@ -57,29 +67,28 @@ export function fit(img: Phaser.GameObjects.Image, size: number) {
   return img;
 }
 
-/** 두꺼운 테두리와 아래 그림자가 있는 둥근 판 */
-export function drawPlate(
+/** 평면 둥근 사각형. line 을 주면 안쪽에 테두리를 긋는다. */
+export function drawBox(
   g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number,
-  fill: number, dark: number, radius = 16, depth = 6,
+  fill: number, radius = 14, line?: number, lineWidth = 2, alpha = 1,
 ) {
-  g.fillStyle(COLORS.ink, 1);
-  g.fillRoundedRect(x - 3, y - 3, w + 6, h + depth + 6, radius + 3);
-  g.fillStyle(dark, 1);
-  g.fillRoundedRect(x, y, w, h + depth, radius);
-  g.fillStyle(fill, 1);
+  g.fillStyle(fill, alpha);
   g.fillRoundedRect(x, y, w, h, radius);
-  // 위쪽 하이라이트
-  g.fillStyle(0xffffff, 0.14);
-  g.fillRoundedRect(x + 6, y + 5, w - 12, Math.min(h * 0.36, 22), { tl: radius - 6, tr: radius - 6, bl: 8, br: 8 });
+  if (line !== undefined) {
+    g.lineStyle(lineWidth, line, 1);
+    g.strokeRoundedRect(x + lineWidth / 2, y + lineWidth / 2, w - lineWidth, h - lineWidth, Math.max(2, radius - lineWidth / 2));
+  }
 }
+
+/** primary: 가장 중요한 행동(새벽 주황), reward: 보상·구매(달 노랑), plain: 그 밖 */
+export type ButtonKind = 'primary' | 'reward' | 'plain';
 
 export interface ButtonOptions {
   w: number;
   h: number;
   text: string;
   size?: number;
-  color?: number;
-  dark?: number;
+  kind?: ButtonKind;
   /** 버튼 아래쪽 작은 설명 */
   sub?: string;
   /** 왼쪽에 놓을 아이콘 텍스처 */
@@ -87,37 +96,39 @@ export interface ButtonOptions {
   onClick: () => void;
 }
 
+const KIND: Record<ButtonKind, { fill: number; line?: number; text: string; sub: string }> = {
+  primary: { fill: COLORS.dawn, text: TEXT.ink, sub: '#5a2410' },
+  reward: { fill: COLORS.moon, text: TEXT.ink, sub: '#5e4712' },
+  plain: { fill: COLORS.panel, line: COLORS.line, text: TEXT.cream, sub: TEXT.dim },
+};
+
 export class Button extends Phaser.GameObjects.Container {
   private bg: Phaser.GameObjects.Graphics;
   readonly title: Phaser.GameObjects.Text;
   readonly subText?: Phaser.GameObjects.Text;
   private iconImg?: Phaser.GameObjects.Image;
   private enabled = true;
-  private fill: number;
-  private dark: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number, private opts: ButtonOptions) {
     super(scene, x, y);
-    this.fill = opts.color ?? COLORS.primary;
-    this.dark = opts.dark ?? (this.fill === COLORS.primary ? COLORS.primaryDark : this.fill === COLORS.green ? COLORS.greenDark : COLORS.secondaryDark);
+    const k = KIND[opts.kind ?? 'plain'];
     this.bg = scene.add.graphics();
-    const tx = opts.icon ? opts.h * 0.32 : 0;
-    this.title = label(scene, tx, opts.sub ? -13 : -2, opts.text, opts.size ?? 30).setOrigin(0.5);
-    this.title.setShadow(0, 2, '#1e1430', 0, false, true);
+    const tx = opts.icon ? opts.h * 0.3 : 0;
+    this.title = label(scene, tx, opts.sub ? -14 : 0, opts.text, opts.size ?? 28, k.text).setOrigin(0.5);
     this.add([this.bg, this.title]);
     if (opts.sub) {
-      this.subText = label(scene, tx, 17, opts.sub, 17, '#e6e0ff').setOrigin(0.5).setAlign('center')
+      this.subText = label(scene, tx, 18, opts.sub, 17, k.sub).setOrigin(0.5).setAlign('center')
         .setWordWrapWidth(opts.w - (opts.icon ? opts.h : 0) - 28);
       this.add(this.subText);
     }
     if (opts.icon) {
-      this.iconImg = art(scene, -opts.w / 2 + opts.h * 0.52, -2, opts.icon, opts.h * 0.62);
+      this.iconImg = art(scene, -opts.w / 2 + opts.h * 0.5, 0, opts.icon, opts.h * 0.56);
       this.add(this.iconImg);
     }
     this.redraw();
     this.setSize(opts.w, opts.h);
     this.setInteractive({ useHandCursor: true });
-    this.on('pointerdown', () => this.enabled && this.setScale(0.96));
+    this.on('pointerdown', () => this.enabled && this.setScale(0.97));
     this.on('pointerout', () => this.setScale(1));
     this.on('pointerup', () => {
       this.setScale(1);
@@ -130,13 +141,10 @@ export class Button extends Phaser.GameObjects.Container {
 
   private redraw() {
     const { w, h } = this.opts;
+    const k = KIND[this.opts.kind ?? 'plain'];
     this.bg.clear();
-    if (this.enabled) drawPlate(this.bg, -w / 2, -h / 2 - 3, w, h - 3, this.fill, this.dark, Math.min(18, h / 3));
-    else drawPlate(this.bg, -w / 2, -h / 2 - 3, w, h - 3, 0x2c2644, 0x1c1730, Math.min(18, h / 3));
-    const a = this.enabled ? 1 : 0.45;
-    this.title.setAlpha(a);
-    this.subText?.setAlpha(a);
-    this.iconImg?.setAlpha(a);
+    drawBox(this.bg, -w / 2, -h / 2, w, h, k.fill, Math.min(16, h / 4), k.line);
+    this.setAlpha(this.enabled ? 1 : 0.35);
   }
 
   setEnabled(on: boolean) {
@@ -155,24 +163,21 @@ export class Button extends Phaser.GameObjects.Container {
 }
 
 /** 화면을 덮는 반투명 막. 아래쪽 입력을 막는다. */
-export function dimmer(scene: Phaser.Scene, w: number, h: number, alpha = 0.75) {
-  return scene.add.rectangle(w / 2, h / 2, w, h, 0x0a0616, alpha).setInteractive();
+export function dimmer(scene: Phaser.Scene, w: number, h: number, alpha = 0.8) {
+  return scene.add.rectangle(w / 2, h / 2, w, h, COLORS.ink, alpha).setInteractive();
 }
 
-export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, fill = COLORS.panel, alpha = 1) {
+export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, fill = COLORS.field, alpha = 1) {
   const g = scene.add.graphics();
-  g.fillStyle(COLORS.ink, alpha);
-  g.fillRoundedRect(x - 3, y - 3, w + 6, h + 6, 21);
-  g.fillStyle(fill, alpha);
-  g.fillRoundedRect(x, y, w, h, 18);
-  g.lineStyle(2, COLORS.panelLine, alpha);
-  g.strokeRoundedRect(x + 4, y + 4, w - 8, h - 8, 14);
+  drawBox(g, x, y, w, h, fill, 18, COLORS.line, 2, alpha);
   return g;
 }
 
-/** 아이콘 + 숫자 (영혼 등). 오른쪽 정렬 기준점 x. */
-export function counter(scene: Phaser.Scene, x: number, y: number, icon: string, value: number | string, size = 30, color = '#7fe0ff') {
-  const text = label(scene, x, y, String(value), size, color).setOrigin(1, 0.5);
-  const img = art(scene, x - text.width - size * 0.62, y - 1, icon, size * 1.05);
+/** 아이콘 + 숫자 (영혼 등). anchor 가 'right' 면 x 가 오른쪽 끝, 'left' 면 왼쪽 끝이다. */
+export function counter(scene: Phaser.Scene, x: number, y: number, icon: string, value: number | string, size = 30, anchor: 'left' | 'right' = 'right') {
+  const text = label(scene, x, y, String(value), size, TEXT.soul).setOrigin(anchor === 'right' ? 1 : 0, 0.5);
+  const iw = size * 1.05;
+  if (anchor === 'left') text.setX(x + iw + 8);
+  const img = art(scene, anchor === 'right' ? x - text.width - iw / 2 - 6 : x + iw / 2, y - 1, icon, iw);
   return { text, img };
 }

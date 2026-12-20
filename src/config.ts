@@ -38,24 +38,24 @@ export interface MonsterDef {
 
 export const MONSTERS: Record<MonsterId, MonsterDef> = {
   bats: {
-    id: 'bats', cost: 2, count: 5, hp: 7, speed: 175, damage: 2, radius: 8, color: 0x9b6bff,
+    id: 'bats', cost: 2, count: 5, hp: 7, speed: 175, damage: 2, radius: 8, color: 0x8b7bd8,
     xp: 1, attackCooldown: 0.6,
   },
   brute: {
-    id: 'brute', cost: 5, count: 1, hp: 100, speed: 84, damage: 13, radius: 20, color: 0xd8d2c0,
+    id: 'brute', cost: 5, count: 1, hp: 100, speed: 84, damage: 13, radius: 20, color: 0xf4ebdd,
     xp: 4, attackCooldown: 0.8,
   },
   mage: {
-    id: 'mage', cost: 3, count: 1, hp: 28, speed: 95, damage: 8, radius: 12, color: 0x4fd1a5,
+    id: 'mage', cost: 3, count: 1, hp: 28, speed: 95, damage: 8, radius: 12, color: 0x2ec4b6,
     xp: 3, attackCooldown: 1,
     ranged: { range: 280, cooldown: 1.3, shotSpeed: 340 },
   },
   bomber: {
-    id: 'bomber', cost: 3, count: 1, hp: 16, speed: 165, damage: 22, radius: 11, color: 0xff8a3d,
+    id: 'bomber', cost: 3, count: 1, hp: 16, speed: 165, damage: 22, radius: 11, color: 0xef476f,
     xp: 2, attackCooldown: 1, explodes: true, unlockCost: 120,
   },
   totem: {
-    id: 'totem', cost: 4, count: 1, hp: 80, speed: 0, damage: 0, radius: 16, color: 0xc85cff,
+    id: 'totem', cost: 4, count: 1, hp: 80, speed: 0, damage: 0, radius: 16, color: 0x7284a8,
     xp: 3, attackCooldown: 1, slowAura: { radius: 210, factor: 0.68 }, unlockCost: 260,
   },
 };
@@ -89,9 +89,9 @@ export const heroForStage = (stage: number): HeroDef => HEROES[HERO_CYCLE[(stage
 export type SkillId = 'bind' | 'frenzy';
 export const SKILLS: Record<SkillId, { cooldown: number; duration: number; color: number }> = {
   /** 영웅의 이동 속도를 크게 낮춘다 */
-  bind: { cooldown: 22, duration: 4, color: 0x6fa8ff },
+  bind: { cooldown: 22, duration: 4, color: 0x4cc9f0 },
   /** 모든 몬스터가 빨라지고 더 자주 공격한다 */
-  frenzy: { cooldown: 32, duration: 5, color: 0xff5a7a },
+  frenzy: { cooldown: 32, duration: 5, color: 0xef476f },
 };
 export const SKILL_ORDER: SkillId[] = ['bind', 'frenzy'];
 
