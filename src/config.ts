@@ -114,9 +114,9 @@ export const BALANCE = {
    * 그 뒤로는 스테이지마다 조금씩 강해진다.
    */
   stage: {
-    easeStages: 15,
-    startHp: 0.7, startDamage: 0.6, startXpNeed: 1.6,
-    hpPerStage: 0.05, damagePerStage: 0.025,
+    easeStages: 20,
+    startHp: 0.55, startDamage: 0.45, startXpNeed: 2,
+    hpPerStage: 0.04, damagePerStage: 0.02,
   },
   hero: {
     hp: 320,
