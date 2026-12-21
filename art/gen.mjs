@@ -282,13 +282,47 @@ function rng(seed) {
 for (const [name, body] of Object.entries(files)) writeFileSync(join(OUT, `${name}.svg`), body);
 
 // ── 앱 아이콘 (1024) ────────────────────────────────────────────────────
+// 후보 셋을 art/icons/ 에 만들고, ICON 으로 고른 것을 art/icon.svg 로 쓴다.
+const ICON = 'jaws';
 const inner = (name) => files[name].replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-writeFileSync(join(HERE, 'icon.svg'),
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">` +
-  rect(0, 0, 1024, 1024, 0, P.night0) +
-  circle(512, 430, 340, P.moon) +
-  path('M0 800 C260 720 700 730 1024 820 L1024 1024 L0 1024 Z', P.night2) +
-  `<g transform="translate(112 196) scale(6.25)">${inner('m_brute')}</g>` +
-  `</svg>\n`);
+const icon = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">${body}</svg>\n`;
+const knightHead = () =>
+  path('M62 20 C56 2 78 0 88 10 C78 10 72 16 72 24 Z', P.moon) +
+  split(rect(34, 16, 60, 52, 24), P.steel, P.steelSh) +
+  rect(42, 38, 44, 15, 7.5, INK) + eyes(45.5, 9, 3.2, P.cream);
+const teeth = (y, dir) => {
+  let d = '';
+  for (let i = 0; i < 5; i++) {
+    const x = i * 204.8;
+    d += path(`M${x + 14} ${y} L${x + 102.4} ${y + dir * 190} L${x + 190.8} ${y} Z`);
+  }
+  return `<g fill="${P.cream}">${d}</g>`;
+};
+const icons = {
+  // 몬스터의 입 안에 든 용사
+  jaws: icon(
+    rect(0, 0, 1024, 1024, 0, P.dawn) + circle(512, 512, 330, P.dawnSh) +
+    `<g transform="translate(-16 184) scale(8.25)">${knightHead()}</g>` +
+    teeth(70, 1) + teeth(954, -1) + rect(0, 0, 1024, 84, 0, P.night0) + rect(0, 940, 1024, 84, 0, P.night0)),
+  // 해골 거인 얼굴
+  skull: icon(
+    rect(0, 0, 1024, 1024, 0, P.night0) +
+    `<g transform="translate(-320 -52) scale(13)">` +
+    split(rect(28, 12, 72, 58, 26) + rect(44, 60, 40, 20, 7), P.cream, P.creamSh) +
+    `<g fill="${INK}">${ellipse(49, 42, 10, 12)}${ellipse(79, 42, 10, 12)}${path('M64 52 L60 60 L68 60 Z')}` +
+    `${rect(53, 68, 2.5, 12)}${rect(62.75, 68, 2.5, 12)}${rect(72.5, 68, 2.5, 12)}</g>` +
+    circle(50, 44, 3.6, P.red) + circle(80, 44, 3.6, P.red) + `</g>`),
+  // 달을 등진 용사와 둘러싼 박쥐
+  moon: icon(
+    rect(0, 0, 1024, 1024, 0, P.night0) + circle(512, 500, 350, P.moon) +
+    path('M0 860 C260 790 700 800 1024 880 L1024 1024 L0 1024 Z', P.night2) +
+    `<g transform="translate(160 232) scale(5.5)">${inner('h_knight')}</g>` +
+    `<g transform="translate(20 60) scale(2.6)">${inner('m_bats_a')}</g>` +
+    `<g transform="translate(700 110) scale(2.2)">${inner('m_bats_b')}</g>` +
+    `<g transform="translate(730 640) scale(2.4)">${inner('m_bats_a')}</g>`),
+};
+mkdirSync(join(HERE, 'icons'), { recursive: true });
+for (const [name, body] of Object.entries(icons)) writeFileSync(join(HERE, 'icons', `${name}.svg`), body);
+writeFileSync(join(HERE, 'icon.svg'), icons[ICON]);
 
 console.log(`${Object.keys(files).length} files → public/art, icon → art/icon.svg`);
