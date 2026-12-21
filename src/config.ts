@@ -38,7 +38,7 @@ export interface MonsterDef {
 
 export const MONSTERS: Record<MonsterId, MonsterDef> = {
   bats: {
-    id: 'bats', cost: 2, count: 5, hp: 7, speed: 175, damage: 2, radius: 8, color: 0x8b7bd8,
+    id: 'bats', cost: 2, count: 6, hp: 7, speed: 175, damage: 2, radius: 8, color: 0x8b7bd8,
     xp: 1, attackCooldown: 0.6,
   },
   brute: {
@@ -101,7 +101,7 @@ export const BALANCE = {
   /** 광고 보상 등으로 늘려 주는 시간(초) */
   extension: 30,
   /** 밤이 깊어질수록 마나가 빨리 찬다 (regen → regenEnd). 영웅의 성장에 맞서는 장치 */
-  mana: { max: 10, start: 4, regen: 0.8, regenEnd: 2.5 },
+  mana: { max: 12, start: 6, regen: 1.3, regenEnd: 3.4 },
   /** 영웅 주변 이 반경 안에는 소환할 수 없다 */
   summonBlockRadius: 190,
   monsterCap: 220,
@@ -109,10 +109,17 @@ export const BALANCE = {
   pactInterval: 30,
   bindSlow: 0.45,
   frenzy: { speed: 1.4, attackRate: 1.5 },
-  /** 스테이지가 오를 때마다 영웅이 강해지는 비율 */
-  stage: { hpPerStage: 0.12, damagePerStage: 0.05 },
+  /**
+   * 스테이지 난이도. 1스테이지는 영웅이 약하고 느리게 자라며, easeStages 에 걸쳐 천천히 기준치(1)에 이른다.
+   * 그 뒤로는 스테이지마다 조금씩 강해진다.
+   */
+  stage: {
+    easeStages: 15,
+    startHp: 0.7, startDamage: 0.6, startXpNeed: 1.6,
+    hpPerStage: 0.05, damagePerStage: 0.025,
+  },
   hero: {
-    hp: 190,
+    hp: 320,
     speed: 140,
     radius: 16,
     pickupRadius: 70,
@@ -135,4 +142,18 @@ export const META: Record<MetaId, { max: number; baseCost: number; per: number }
   souls: { max: 10, baseCost: 70, per: 0.1 },
 };
 export const META_ORDER: MetaId[] = ['startMana', 'regen', 'hp', 'damage', 'souls'];
+/** 스테이지 n(1부터)의 영웅 보정: 체력·공격력 배율과 레벨업에 필요한 경험치 배율 */
+export function stageTuning(stage: number) {
+  const s = BALANCE.stage;
+  const n = Math.max(0, stage - 1);
+  const k = Math.min(1, n / s.easeStages);
+  const late = Math.max(0, n - s.easeStages);
+  const lerp = (a: number, b: number) => a + (b - a) * k;
+  return {
+    hp: lerp(s.startHp, 1) * (1 + s.hpPerStage * late),
+    damage: lerp(s.startDamage, 1) * (1 + s.damagePerStage * late),
+    xpNeed: lerp(s.startXpNeed, 1),
+  };
+}
+
 export const metaCost = (id: MetaId, level: number) => Math.round(META[id].baseCost * 1.45 ** level);

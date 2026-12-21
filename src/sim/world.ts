@@ -1,5 +1,5 @@
 import {
-  ARENA, BALANCE, HeroDef, META, MetaId, MONSTERS, MonsterDef, MonsterId, SKILLS, SkillId, heroForStage,
+  ARENA, BALANCE, HeroDef, META, MetaId, MONSTERS, MonsterDef, MonsterId, SKILLS, SkillId, heroForStage, stageTuning,
 } from '../config';
 
 // 렌더링과 분리된 순수 시뮬레이션. 브라우저 없이 Node에서도 돌릴 수 있다(테스트, 밸런스 봇).
@@ -125,6 +125,8 @@ export class World {
   };
   private meta: MetaLevels;
   private nextPactAt = BALANCE.pactInterval;
+  /** 이 스테이지의 영웅 보정 */
+  readonly tune: ReturnType<typeof stageTuning>;
   private rnd: () => number;
 
   constructor(opts: WorldOptions = {}) {
@@ -135,8 +137,8 @@ export class World {
 
     const h = BALANCE.hero;
     const def = heroForStage(this.stage);
-    const n = this.stage - 1;
-    const hp = Math.round(h.hp * def.hpMult * (1 + BALANCE.stage.hpPerStage * n));
+    const tune = (this.tune = stageTuning(this.stage));
+    const hp = Math.round(h.hp * def.hpMult * tune.hp);
     this.hero = {
       def,
       x: ARENA.x + ARENA.w / 2,
@@ -146,10 +148,10 @@ export class World {
       speed: h.speed * def.speedMult,
       level: 1,
       xp: 0,
-      xpNeed: h.xpBase,
+      xpNeed: h.xpBase * tune.xpNeed,
       dirX: 0,
       dirY: 0,
-      boltDamage: h.bolt.damage * (1 + BALANCE.stage.damagePerStage * n),
+      boltDamage: h.bolt.damage * tune.damage,
       boltCooldown: h.bolt.cooldown * def.boltCooldownMult,
       boltCount: def.startBolts,
       boltTimer: 0.5,
@@ -442,7 +444,7 @@ export class World {
     // 오라: 주변 지속 피해
     if (h.auraLevel > 0) {
       const r = this.auraRadius;
-      const dmg = cfg.aura.dpsPerLevel * h.auraLevel * dt;
+      const dmg = cfg.aura.dpsPerLevel * this.tune.damage * h.auraLevel * dt;
       for (const m of this.monsters) {
         if (Math.hypot(m.x - h.x, m.y - h.y) <= r + m.def.radius) m.hp -= dmg;
       }
@@ -457,7 +459,7 @@ export class World {
         if (m.bladeCd > 0) continue;
         for (const b of blades) {
           if (Math.hypot(m.x - b.x, m.y - b.y) <= m.def.radius + 10) {
-            m.hp -= cfg.blade.damage;
+            m.hp -= cfg.blade.damage * this.tune.damage;
             m.flash = 0.1;
             m.bladeCd = cfg.blade.hitCooldown;
             break;
@@ -647,7 +649,7 @@ export class World {
     while (h.xp >= h.xpNeed) {
       h.xp -= h.xpNeed;
       h.level++;
-      h.xpNeed = BALANCE.hero.xpBase + BALANCE.hero.xpGrow * (h.level - 1);
+      h.xpNeed = (BALANCE.hero.xpBase + BALANCE.hero.xpGrow * (h.level - 1)) * this.tune.xpNeed;
       this.events.push({ type: 'levelup', upgrade: this.applyUpgrade() });
     }
   }

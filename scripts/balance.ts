@@ -70,10 +70,10 @@ function report(name: string, bot: Bot, stage: number, meta: MetaLevels, seeds: 
   for (const [name, bot] of Object.entries(bots)) report(name, bot, 1, NO_META, SEEDS);
   const maxed: MetaLevels = { startMana: 5, regen: 10, hp: 10, damage: 10, souls: 10 };
   const half: MetaLevels = { startMana: 3, regen: 5, hp: 5, damage: 5, souls: 5 };
-  console.log('── 5종 혼합 봇, 스테이지별 (강화 없음 / 절반 / 최대) ──');
-  for (const stage of [1, 2, 3, 5, 8, 12]) {
-    for (const [label, meta] of [['없음', NO_META], ['절반', half], ['최대', maxed]] as const) {
-      report(`스테이지 ${stage} ${label}`, bots['5종 혼합'], stage, meta, SEEDS);
-    }
+  console.log('── 스테이지별: 기본 3종 봇(강화 없음) / 5종 봇(강화 절반) / 5종 봇(강화 최대) ──');
+  for (const stage of [1, 2, 3, 5, 8, 10, 13, 16, 20, 25, 30]) {
+    report(`스테이지 ${stage} 기본`, bots['기본 3종 혼합'], stage, NO_META, SEEDS);
+    report(`스테이지 ${stage} 절반`, bots['5종 혼합'], stage, half, SEEDS);
+    report(`스테이지 ${stage} 최대`, bots['5종 혼합'], stage, maxed, SEEDS);
   }
 }
