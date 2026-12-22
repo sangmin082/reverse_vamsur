@@ -174,7 +174,7 @@ export class World {
   get manaRegen() {
     const m = BALANCE.mana;
     const base = m.regen + (m.regenEnd - m.regen) * Math.min(1, this.time / BALANCE.duration);
-    return base * this.mods.regen * (1 + this.meta.regen * META.regen.per);
+    return base * this.tune.mana * this.mods.regen * (1 + this.meta.regen * META.regen.per);
   }
 
   get auraRadius() {
@@ -404,7 +404,7 @@ export class World {
     h.x = clamp(h.x + h.dirX * speed * dt, ARENA.x + r, ARENA.x + ARENA.w - r);
     h.y = clamp(h.y + h.dirY * speed * dt, ARENA.y + r, ARENA.y + ARENA.h - r);
     h.flash = Math.max(0, h.flash - dt);
-    if (h.def.regen > 0) h.hp = Math.min(h.maxHp, h.hp + h.def.regen * dt);
+    if (h.def.regen > 0) h.hp = Math.min(h.maxHp, h.hp + h.def.regen * this.tune.damage * dt);
   }
 
   private heroAttack(dt: number) {

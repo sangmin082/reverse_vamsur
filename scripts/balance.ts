@@ -15,23 +15,26 @@ const bots: Record<string, Bot> = {
   '5종 혼합': cycle('totem', 'brute', 'mage', 'bomber', 'bats'),
 };
 
-function run(bot: Bot, seed: number, stage = 1, meta: MetaLevels = NO_META) {
+/** sloppy: 서툰 사람 흉내. 2.5초에 한 번만, 스킬 없이, 영웅과 먼 아무 곳에나 소환한다. */
+function run(bot: Bot, seed: number, stage = 1, meta: MetaLevels = NO_META, sloppy = false) {
   const w = new World({ seed, stage, meta });
   const dt = 1 / 60;
   let n = 0;
+  let last = -9;
   while (w.result === 'playing') {
     if (w.pendingPacts) w.choosePact(w.pendingPacts[seed % 3]);
     // 스킬은 몬스터가 영웅 근처에 있을 때 쓴다
-    if (w.monsters.length >= 3) {
+    if (!sloppy && w.monsters.length >= 3) {
       w.useSkill('bind');
       w.useSkill('frenzy');
     }
     const id = bot(n);
-    if (w.mana >= MONSTERS[id].cost) {
+    if (w.mana >= MONSTERS[id].cost && (!sloppy || w.time - last >= 2.5)) {
+      last = w.time;
       // 영웅을 둘러싸도록 각도를 돌려가며 소환 금지 반경 바로 바깥에 배치
       for (let k = 0; k < 8; k++) {
         const a = n * 2.4 + k * 0.8;
-        const r = w.blockRadius + 30;
+        const r = w.blockRadius + 30 + (sloppy ? ((n * 97 + seed * 31 + k * 53) % 300) : 0);
         const x = w.hero.x + Math.cos(a) * r;
         const y = w.hero.y + Math.sin(a) * r;
         const inside = x > ARENA.x + 20 && x < ARENA.x + ARENA.w - 20 && y > ARENA.y + 20 && y < ARENA.y + ARENA.h - 20;
@@ -45,10 +48,10 @@ function run(bot: Bot, seed: number, stage = 1, meta: MetaLevels = NO_META) {
   return w;
 }
 
-function report(name: string, bot: Bot, stage: number, meta: MetaLevels, seeds: number) {
+function report(name: string, bot: Bot, stage: number, meta: MetaLevels, seeds: number, sloppy = false) {
   let wins = 0, t = 0, lvl = 0, hp = 0, souls = 0;
   for (let s = 1; s <= seeds; s++) {
-    const w = run(bot, s, stage, meta);
+    const w = run(bot, s, stage, meta, sloppy);
     if (w.result === 'win') { wins++; t += w.time; } else hp += w.hero.hp / w.hero.maxHp;
     lvl += w.hero.level;
     souls += w.soulReward();
@@ -72,6 +75,7 @@ function report(name: string, bot: Bot, stage: number, meta: MetaLevels, seeds: 
   const half: MetaLevels = { startMana: 3, regen: 5, hp: 5, damage: 5, souls: 5 };
   console.log('── 스테이지별: 기본 3종 봇(강화 없음) / 5종 봇(강화 절반) / 5종 봇(강화 최대) ──');
   for (const stage of [1, 2, 3, 5, 8, 10, 13, 16, 20, 25, 30]) {
+    report(`스테이지 ${stage} 서툰`, bots['기본 3종 혼합'], stage, NO_META, SEEDS, true);
     report(`스테이지 ${stage} 기본`, bots['기본 3종 혼합'], stage, NO_META, SEEDS);
     report(`스테이지 ${stage} 절반`, bots['5종 혼합'], stage, half, SEEDS);
     report(`스테이지 ${stage} 최대`, bots['5종 혼합'], stage, maxed, SEEDS);

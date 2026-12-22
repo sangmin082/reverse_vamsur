@@ -114,8 +114,10 @@ export const BALANCE = {
    * 그 뒤로는 스테이지마다 조금씩 강해진다.
    */
   stage: {
-    easeStages: 20,
-    startHp: 0.55, startDamage: 0.45, startXpNeed: 2,
+    easeStages: 30,
+    startHp: 0.5, startDamage: 0.2, startXpNeed: 3,
+    /** 초반 스테이지의 마나 회복 배율 */
+    startMana: 3.5,
     hpPerStage: 0.04, damagePerStage: 0.02,
   },
   hero: {
@@ -146,13 +148,15 @@ export const META_ORDER: MetaId[] = ['startMana', 'regen', 'hp', 'damage', 'soul
 export function stageTuning(stage: number) {
   const s = BALANCE.stage;
   const n = Math.max(0, stage - 1);
-  const k = Math.min(1, n / s.easeStages);
+  // 1.5제곱: 앞쪽 스테이지일수록 더 천천히 어려워진다
+  const k = Math.min(1, n / s.easeStages) ** 1.5;
   const late = Math.max(0, n - s.easeStages);
   const lerp = (a: number, b: number) => a + (b - a) * k;
   return {
     hp: lerp(s.startHp, 1) * (1 + s.hpPerStage * late),
     damage: lerp(s.startDamage, 1) * (1 + s.damagePerStage * late),
     xpNeed: lerp(s.startXpNeed, 1),
+    mana: lerp(s.startMana, 1),
   };
 }
 
