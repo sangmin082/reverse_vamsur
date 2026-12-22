@@ -35,8 +35,8 @@
 
 ## English
 
-- **Name**: Hunt the Hero ("Hunt the Hero: Reverse Survivor" 는 31자라 30자 제한을 넘는다)
-- **Subtitle**: Reverse Survivor: Be the Horde
+- **Name**: Hunt the Hero: Reverse Horde ("Hunt the Hero: Reverse Survivor" 는 31자라 30자 제한을 넘고, "Hunt the Hero" 는 이미 쓰이고 있다)
+- **Subtitle**: Reverse survivor: summon, hunt
 - **Promotional text**: This time you command the monsters. Bring the hero down before dawn.
 - **Keywords**: reverse,survivor,roguelike,monster,summon,defense,strategy,horde,casual,deck,card,tower,offense
 

@@ -72,9 +72,9 @@ LOCALES = {
 문의: https://github.com/sangmin082/reverse_vamsur/issues""",
     },
     "en-US": {
-        # 이름은 30자 제한: "Hunt the Hero: Reverse Survivor"(31자)는 못 써서 부제로 나눴다
-        "name": "Hunt the Hero",
-        "subtitle": "Reverse Survivor: Be the Horde",
+        # 이름은 30자 제한이라 "Hunt the Hero: Reverse Survivor"(31자)는 못 쓰고, "Hunt the Hero" 는 이미 쓰이고 있다
+        "name": "Hunt the Hero: Reverse Horde",
+        "subtitle": "Reverse survivor: summon, hunt",
         "whatsNew": "Bug fixes and balance improvements.",
         "promotionalText": "This time you command the monsters. Bring the hero down before dawn.",
         "keywords": "reverse,survivor,roguelike,monster,summon,defense,strategy,horde,casual,deck,card,tower,offense",

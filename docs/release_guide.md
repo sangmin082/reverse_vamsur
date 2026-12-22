@@ -57,7 +57,8 @@ https://appstoreconnect.apple.com → 용사를 잡아라
 ## 정해야 하는 것
 
 - **영문 이름**: "Hunt the Hero: Reverse Survivor" 는 31자라 App Store 제한(30자)을 넘는다.
-  지금은 이름 "Hunt the Hero" + 부제 "Reverse Survivor: Be the Horde" 로 올린다.
+  "Hunt the Hero" 단독은 이미 쓰이고 있다. 지금은 이름 "Hunt the Hero: Reverse Horde" + 부제
+  "Reverse survivor: summon, hunt" 로 올라가 있다. 바꾸려면 `scripts/release.py` 의 `LOCALES`.
 - **번들 ID** `com.huntbeforedawn.game` 은 출시 뒤 바꿀 수 없다.
 
 ## Claude 가 할 수 있는 것
