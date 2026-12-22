@@ -244,8 +244,16 @@ def set_version_texts(version_id, first):
 
         def apply(locale=locale, attributes=attributes, match=match):
             if match:
-                call("PATCH", f"/v1/appStoreVersionLocalizations/{existing[match]}", body={"data": {
-                    "type": "appStoreVersionLocalizations", "id": existing[match], "attributes": attributes}})
+                try:
+                    call("PATCH", f"/v1/appStoreVersionLocalizations/{existing[match]}", body={"data": {
+                        "type": "appStoreVersionLocalizations", "id": existing[match], "attributes": attributes}})
+                except ApiError as e:
+                    # 첫 버전에는 "새로운 기능"을 넣을 수 없다
+                    if "whatsNew" not in str(e) or "whatsNew" not in attributes:
+                        raise
+                    attributes = {k: v for k, v in attributes.items() if k != "whatsNew"}
+                    call("PATCH", f"/v1/appStoreVersionLocalizations/{existing[match]}", body={"data": {
+                        "type": "appStoreVersionLocalizations", "id": existing[match], "attributes": attributes}})
                 return existing[match]
             return call("POST", "/v1/appStoreVersionLocalizations", body={"data": {
                 "type": "appStoreVersionLocalizations",
