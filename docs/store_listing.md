@@ -1,6 +1,6 @@
 # 스토어 문구 초안
 
-아직 App Store Connect 에 올리지 않은 초안이다. 홈 화면 표시 이름은 「용사를 잡아라」 / "Hunt the Hero" 다.
+문구 원본은 `scripts/release.py` 의 `LOCALES` 이고, 거기서 App Store Connect 로 올라간다. 홈 화면 표시 이름은 「용사를 잡아라」 / "Hunt the Hero" 다.
 
 ## 한국어
 
@@ -35,8 +35,8 @@
 
 ## English
 
-- **Name**: Hunt the Hero: Reverse Survivor
-- **Subtitle**: Summon monsters. Hunt the hero.
+- **Name**: Hunt the Hero ("Hunt the Hero: Reverse Survivor" 는 31자라 30자 제한을 넘는다)
+- **Subtitle**: Reverse Survivor: Be the Horde
 - **Promotional text**: This time you command the monsters. Bring the hero down before dawn.
 - **Keywords**: reverse,survivor,roguelike,monster,summon,defense,strategy,horde,casual,deck,card,tower,offense
 
@@ -69,7 +69,9 @@ Spend the souls you gather in battle to strengthen your horde for good.
 - **카테고리**: 게임 → 전략 (보조: 캐주얼)
 - **연령 등급**: 만화적 폭력 "드물게/약하게", 나머지 없음
 - **가격**: 무료. 인앱결제 "광고 제거" ₩5,500 (비소모성)
-- **개인정보 처리방침 URL**: main 브랜치에 병합한 뒤 `docs/privacy_policy.md` 의 GitHub 주소
+- **개인정보 처리방침 URL**: https://github.com/sangmin082/reverse_vamsur/blob/main/docs/privacy_policy.md (main 에 병합해야 열린다)
+- **지원 URL**: https://github.com/sangmin082/reverse_vamsur/blob/main/docs/support.md
+- **마케팅 URL**: https://sangmin082.github.io (AdMob 이 app-ads.txt 를 찾는 곳)
 - **앱 개인정보 보호 설문** (AdMob 사용 기준): 수집 데이터 — 기기 ID, 광고 데이터, 제품 상호작용, 대략적인 위치.
   용도 — 제3자 광고. "추적에 사용" 예. 사용자 신원과 연결되지 않음.
 - **심사 메모**: 추적 허용 팝업은 첫 실행 직후에 표시됨. 로그인 없음.

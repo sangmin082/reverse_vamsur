@@ -24,7 +24,7 @@
 앱은 13세 미만 어린이를 대상으로 하지 않습니다.
 
 ### 문의
-sangmin082.github.io 의 연락처로 문의해 주세요.
+https://github.com/sangmin082/reverse_vamsur/issues 로 문의해 주세요.
 
 ## English
 
@@ -48,4 +48,4 @@ The "Remove Ads" purchase is processed by Apple's App Store. The developer never
 The App is not directed at children under 13.
 
 ### Contact
-Please use the contact details at sangmin082.github.io.
+Please contact us at https://github.com/sangmin082/reverse_vamsur/issues.
