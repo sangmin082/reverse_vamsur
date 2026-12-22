@@ -49,116 +49,200 @@ const rect = (x, y, w, h, r = 0, fill = '') => `<rect x="${x}" y="${y}" width="$
 const path = (d, fill = '') => `<path d="${d}"${fill && ` fill="${fill}"`}/>`;
 const eyes = (y, dx, r, fill = INK, cx = 64) => circle(cx - dx, y, r, fill) + circle(cx + dx, y, r, fill);
 
+// ── 캐릭터 공통 ─────────────────────────────────────────────────────────
+// 캐릭터는 오른쪽을 본다(게임에서 좌우 반전). 몬스터는 뾰족하고 구부정하게, 용사는 둥글고 곧게 그린다.
+// 음영은 직선으로 가르지 않고, 실루엣을 왼쪽 위로 밀어 뺀 초승달 모양으로 오른쪽 아래에 넣는다.
+function cel(d, base, shade, dx = -6, dy = -6) {
+  const id = `m${uid++}`;
+  return (
+    `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">` +
+    `<path d="${d}" fill="#fff"/><path d="${d}" fill="#000" transform="translate(${dx} ${dy})"/></mask>` +
+    `<path d="${d}" fill="${base}"/><path d="${d}" fill="${shade}" mask="url(#${id})"/>`
+  );
+}
+const stroke = (d, color, w, extra = '') =>
+  `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+const flipX = (s, w = 128) => `<g transform="translate(${w} 0) scale(-1 1)">${s}</g>`;
+
 // ── 몬스터 ──────────────────────────────────────────────────────────────
 function bat(up) {
   const wing = up
-    ? 'M48 66 L8 34 L16 58 L6 66 L24 70 L20 84 L46 80 Z'
-    : 'M48 70 L12 78 L22 86 L14 100 L30 94 L32 108 L48 84 Z';
+    ? 'M46 66 C36 44 22 36 2 36 C8 44 9 50 7 58 C14 54 19 57 20 64 C27 59 32 62 33 69 C39 65 43 68 46 76 Z'
+    : 'M46 70 C34 70 20 80 8 102 C15 97 21 97 23 102 C27 94 33 93 36 98 C39 90 43 86 47 82 Z';
+  const finger = up ? 'M44 68 C34 54 22 44 6 38' : 'M44 72 C32 76 20 86 10 100';
+  const ear = 'M44 58 C38 46 38 34 42 24 C50 32 56 40 60 48 Z';
+  const body = 'M64 44 C80 44 90 56 88 72 C86 88 76 96 64 96 C52 96 42 88 40 72 C38 56 48 44 64 44 Z';
   return (
-    `<g fill="${P.violetSh}">${mirror(path(wing))}</g>` +
-    split(circle(64, 72, 23) + mirror(path('M46 60 L44 38 L60 52 Z')), P.violet, P.violetSh) +
-    eyes(70, 9, 5.5, P.cream) + eyes(71, 8, 2.4) +
-    `<g fill="${P.cream}">${path('M58 81 L61 88 L64 81 Z')}${path('M64 81 L67 88 L70 81 Z')}</g>`
+    path(wing, P.violetSh) + flipX(path(wing, '#574A9C')) +
+    stroke(finger, P.violet, 2.5) + flipX(stroke(finger, P.violetSh, 2.5)) +
+    path(ear, P.violet) + flipX(path(ear, P.violetSh)) +
+    path('M46 52 C43 44 43 38 44 32 C48 38 52 42 55 47 Z', P.red) +
+    cel(body, P.violet, P.violetSh) +
+    // 짝짝이 눈
+    circle(55, 68, 9, P.cream) + circle(76, 70, 6.5, P.cream) + circle(58, 70, 4, INK) + circle(78, 71, 3, INK) +
+    path('M55 82 C60 90 70 90 76 83 C70 86 61 86 55 82 Z', INK) + path('M61 85 L63 92 L66 85 Z', P.cream) +
+    path('M54 94 L51 102 L56 99 L58 103 L60 96 Z', P.violetSh) + path('M68 96 L70 103 L72 99 L77 102 L74 94 Z', '#574A9C')
   );
 }
 add('m_bats_a', bat(true));
 add('m_bats_b', bat(false));
 
 add('m_brute',
-  // 팔과 주먹
-  `<g fill="${P.creamSh}">${mirror(path('M40 84 L24 92 L28 100 L44 94 Z'))}</g>` +
-  split(mirror(circle(22, 100, 11)), P.cream, P.creamSh) +
+  // 뒤쪽 팔
+  path('M40 46 C24 52 14 74 16 98 C16 110 30 112 34 102 C32 86 38 70 50 60 Z', P.creamSh) +
   // 다리
-  `<g fill="${P.creamSh}">${rect(49, 104, 11, 16, 4)}${rect(68, 104, 11, 16, 4)}</g>` +
-  // 갈비뼈
-  split(rect(43, 80, 42, 28, 10), P.cream, P.creamSh) +
-  `<g fill="${INK}">${rect(50, 88, 28, 3, 1.5)}${rect(50, 95, 28, 3, 1.5)}${rect(62.5, 84, 3, 20, 1.5)}</g>` +
-  // 머리
-  split(rect(28, 12, 72, 58, 26) + rect(44, 60, 40, 20, 7), P.cream, P.creamSh) +
-  `<g fill="${INK}">${ellipse(49, 42, 10, 12)}${ellipse(79, 42, 10, 12)}${path('M64 52 L60 60 L68 60 Z')}` +
-  `${rect(53, 68, 2.5, 12)}${rect(62.75, 68, 2.5, 12)}${rect(72.5, 68, 2.5, 12)}</g>` +
-  circle(50, 44, 3.6, P.red) + circle(80, 44, 3.6, P.red),
+  path('M40 88 L36 112 L32 118 L54 118 L56 92 Z', P.creamSh) +
+  path('M56 90 L58 112 L54 118 L78 118 L72 110 L72 90 Z', '#E3D8C4') +
+  // 등뼈 돌기
+  path('M32 44 L20 36 L33 33 L28 20 L43 27 L46 14 L56 25 Z', P.creamSh) +
+  // 몸통
+  cel('M30 50 C36 28 64 22 82 34 C94 42 96 62 88 78 C82 92 58 98 44 92 C30 86 26 66 30 50 Z', '#E6DBC7', '#C4B69E') +
+  stroke('M36 62 C40 66 44 68 48 69', INK, 3) + stroke('M36 73 C40 77 46 80 52 81', INK, 3) + stroke('M42 84 C46 87 52 88 58 88', INK, 3) +
+  // 머리: 작고 앞으로 내민다
+  cel('M74 18 C80 2 106 2 112 20 C116 32 112 42 106 46 L104 54 C98 58 88 56 84 52 C74 48 68 32 74 18 Z', P.cream, P.creamSh, -5, -5) +
+  ellipse(89, 30, 6.5, 8, INK) + ellipse(104, 29, 5, 7, INK) + circle(90, 32, 3, P.red) +
+  path('M97 38 L94 44 L100 44 Z', INK) + stroke('M92 4 L95 11 L91 15 L94 21', INK, 2) +
+  // 아래턱: 이가 위로 삐져나온다
+  path('M82 50 C90 54 102 54 110 48 L110 58 C102 66 90 66 82 60 Z', P.creamSh) +
+  path('M86 52 L89 44 L92 53 Z', P.cream) + path('M98 53 L101 45 L104 52 Z', P.cream) +
+  // 앞쪽 팔: 어깨에서 곧게 내려와 땅을 짚는 큰 주먹
+  cel('M48 44 C60 34 78 40 78 56 C78 70 78 82 82 90 C96 90 104 100 100 110 C96 121 78 121 70 115 C62 109 61 99 64 92 C58 80 48 66 45 54 C44 50 45 46 48 44 Z', P.cream, P.creamSh) +
+  stroke('M74 100 C78 96 86 96 92 100', INK, 2.5) + stroke('M72 108 C78 105 88 105 96 109', INK, 2.5) +
+  // 금 간 어깨
+  stroke('M56 42 L60 49 L55 53 L58 58', INK, 2),
 );
 
 add('m_mage',
-  // 지팡이
-  rect(101, 34, 5, 82, 2.5, P.wood) + circle(103.5, 26, 10, P.red) + circle(100.5, 23, 3, P.cream) +
-  // 로브
-  split(path('M62 10 C40 26 28 62 22 116 L100 116 C96 62 84 26 62 10 Z'), P.teal, P.tealSh, 62) +
-  ellipse(62, 58, 21, 19, INK) +
-  ellipse(54, 58, 4.5, 5.5, P.moon) + ellipse(70, 58, 4.5, 5.5, P.moon) +
-  // 소매
-  circle(98, 78, 8, P.tealSh),
+  // 구부러진 지팡이와 매달린 부적
+  stroke('M100 118 C98 92 104 72 100 50 C98 36 104 26 114 30', P.wood, 5) +
+  stroke('M113 30 L113 44', P.creamSh, 1.8) + circle(113, 50, 7.5, P.red) + circle(110.5, 47.5, 2.2, P.cream) +
+  stroke('M104 40 L104 50', P.creamSh, 1.8) + path('M101 50 L107 50 L104 58 Z', P.cream) +
+  // 로브: 두건 끝이 뒤로 말리고 밑단은 찢어졌다
+  cel('M58 14 C44 8 28 12 20 26 C30 22 40 26 44 34 C34 52 30 80 24 112 L36 104 L46 116 L56 104 L66 116 L76 104 L90 112 C88 84 86 56 76 34 C72 24 66 16 58 14 Z', P.teal, P.tealSh, -7, -4) +
+  // 기운 자국
+  stroke('M38 86 L46 90 M42 84 L40 92', P.tealSh, 2) +
+  // 얼굴: 어둠 속 짝짝이 눈
+  path('M50 44 C56 34 74 36 78 48 C80 60 72 68 62 68 C52 68 46 56 50 44 Z', INK) +
+  circle(61, 52, 5, P.moon) + circle(72, 55, 3.4, P.moon) + circle(62.5, 52.5, 1.8, INK) +
+  // 지팡이를 쥔 소매
+  path('M68 68 C80 62 94 66 102 74 L98 86 C88 80 78 82 68 86 Z', P.tealSh) +
+  path('M97 72 L106 70 L104 76 L108 80 L100 82 Z', P.cream),
 );
 
 add('m_bomber',
-  // 도화선과 불꽃
-  `<path d="M64 46 C64 34 72 34 74 24" fill="none" stroke="${P.creamSh}" stroke-width="5" stroke-linecap="round"/>` +
-  path('M76 6 L80 15 L89 18 L80 21 L76 30 L72 21 L63 18 L72 15 Z', P.moon) +
-  // 발
-  `<g fill="${P.redSh}">${ellipse(50, 112, 11, 7)}${ellipse(78, 112, 11, 7)}</g>` +
+  `<g transform="rotate(8 64 80)">` +
+  // 꼬리
+  stroke('M34 98 C22 100 14 108 18 118', P.redSh, 4) + path('M12 116 L20 124 L24 114 Z', P.redSh) +
+  // 달리는 다리
+  path('M50 104 L40 116 L36 122 L52 122 L58 108 Z', P.redSh) + path('M70 106 L84 112 L92 110 L88 122 L78 120 L64 112 Z', P.red) +
+  // 뒤쪽 팔
+  path('M32 80 C22 76 14 80 12 88 C20 90 28 90 34 88 Z', P.redSh) +
   // 뿔
-  `<g fill="${P.cream}">${mirror(path('M40 58 L28 32 L54 48 Z'))}</g>` +
-  split(circle(64, 78, 33), P.red, P.redSh) +
-  // 얼굴
-  `<g fill="${P.cream}">${mirror(path('M44 66 L60 73 L60 80 L44 78 Z'))}</g>` +
-  eyes(75, 9, 2.6) +
-  path('M46 90 Q64 108 82 90 Z', INK) +
-  `<g fill="${P.cream}">${path('M52 90 L56 96 L60 90 Z')}${path('M60 90 L64 96 L68 90 Z')}${path('M68 90 L72 96 L76 90 Z')}</g>`,
+  path('M40 58 C30 50 26 38 28 26 C38 30 46 38 50 48 Z', P.cream) + path('M88 56 C96 50 100 40 99 32 C91 35 84 41 80 49 Z', P.creamSh) +
+  // 도화선
+  rect(54, 36, 20, 12, 3, P.slateSh) + stroke('M64 36 C64 24 76 26 80 16', P.creamSh, 4) +
+  path('M82 0 L86 9 L96 12 L86 16 L82 26 L78 16 L68 12 L78 9 Z', P.moon) + circle(82, 12.5, 3.5, P.cream) +
+  // 몸통
+  cel('M64 44 C86 44 100 60 98 80 C96 100 82 110 64 110 C46 110 32 100 30 80 C28 60 42 44 64 44 Z', P.red, P.redSh) +
+  stroke('M38 62 C44 54 52 50 60 50', '#FF7A98', 3) +
+  // 화난 짝짝이 눈
+  circle(52, 72, 10, P.cream) + circle(77, 70, 7, P.cream) + circle(55, 74, 4, INK) + circle(79, 72, 3, INK) +
+  path('M38 58 L66 70 L66 62 L42 52 Z', P.redSh) + path('M92 58 L68 68 L69 61 L90 52 Z', P.redSh) +
+  // 이를 드러낸 웃음
+  path('M40 86 C52 102 80 102 90 84 C76 92 54 94 40 86 Z', INK) +
+  path('M46 89 L50 96 L54 91 L58 98 L63 92 L68 98 L72 91 L77 96 L81 89 C68 93 58 93 46 89 Z', P.cream) +
+  // 앞쪽 팔
+  path('M96 76 C106 70 114 62 114 54 C104 56 98 62 92 70 Z', P.red) +
+  `</g>`,
 );
 
 add('m_totem',
-  `<g fill="${P.slateSh}">${mirror(path('M40 46 L14 34 L22 52 L16 58 L40 70 Z'))}</g>` +
-  split(rect(30, 100, 68, 18, 5) + rect(40, 28, 48, 76, 8) + rect(32, 16, 64, 18, 7), P.slate, P.slateSh) +
-  `<g fill="${P.red}">${mirror(path('M46 46 L61 51 L61 58 L46 56 Z'))}</g>` +
-  rect(49, 70, 30, 14, 3, INK) +
-  `<g fill="${P.cream}">${rect(53, 70, 5, 6)}${rect(61.5, 70, 5, 6)}${rect(70, 70, 5, 6)}</g>` +
-  path('M64 88 L70 95 L64 102 L58 95 Z', P.red),
+  // 날개 조각: 한쪽은 부러졌다
+  path('M36 66 L8 54 L18 72 L6 82 L36 90 Z', P.slateSh) + path('M94 64 L114 60 L106 72 L98 80 Z', '#44547A') +
+  // 뿔
+  path('M34 28 L22 6 L48 22 Z', P.cream) + path('M90 22 L106 6 L80 20 Z', P.creamSh) +
+  // 삐뚤게 쌓인 세 덩이
+  cel('M28 98 L100 98 L104 120 L24 120 Z', P.slate, P.slateSh, -5, -4) +
+  cel('M36 62 L94 58 L98 98 L32 98 Z', P.slate, P.slateSh, -5, -4) +
+  cel('M30 28 L92 22 L96 58 L34 62 Z', P.slate, P.slateSh, -5, -4) +
+  stroke('M34 62 L96 58', '#44547A', 2.5) + stroke('M30 98 L100 98', '#44547A', 2.5) +
+  // 이끼
+  path('M30 28 C40 24 50 26 60 25 L58 31 C52 31 50 36 44 34 C40 38 34 36 31 36 Z', P.teal) +
+  // 윗얼굴: 튀어나온 눈썹 아래 빛나는 눈
+  path('M36 38 L62 46 L92 34 L93 41 L64 54 L36 46 Z', '#44547A') +
+  path('M42 48 L58 53 L57 58 L42 55 Z', P.red) + path('M86 45 L70 52 L71 57 L86 51 Z', P.red) +
+  // 아랫얼굴: 벌린 입
+  path('M44 70 L88 68 L86 90 L46 92 Z', INK) +
+  path('M46 70 L52 78 L58 70 Z M60 70 L66 78 L72 69 Z M74 69 L80 77 L86 68 Z', P.cream) +
+  path('M50 92 L56 85 L62 91 Z M70 91 L76 84 L82 90 Z', P.cream) +
+  // 금과 문양
+  stroke('M82 24 L78 32 L83 38', INK, 2) + stroke('M40 100 L44 108 L40 114', '#44547A', 2) +
+  path('M64 102 L71 109 L64 116 L57 109 Z', P.red) + circle(46, 109, 2.5, P.red) + circle(84, 109, 2.5, P.red),
 );
 
 // ── 영웅 ────────────────────────────────────────────────────────────────
-const legs = `<g fill="${P.boot}">${rect(47, 98, 13, 18, 5)}${rect(68, 98, 13, 18, 5)}</g>`;
-
 add('h_knight',
-  legs +
-  // 검
-  rect(100, 30, 8, 48, 3, P.cream) + path('M100 33 L104 22 L108 33 Z', P.cream) +
-  rect(93, 76, 22, 6, 3, P.moon) + rect(101.5, 82, 5, 11, 2, P.boot) +
-  // 몸통
-  split(rect(43, 64, 42, 38, 12), P.steel, P.steelSh) + rect(43, 88, 42, 6, 0, P.moon) +
-  circle(98, 80, 8, P.steelSh) +
+  // 망토
+  cel('M50 58 C34 64 20 82 12 110 C22 104 30 108 34 116 C40 104 48 100 58 98 Z', P.dawn, P.dawnSh, -4, -5) +
+  // 다리
+  path('M48 94 L44 112 L40 118 L60 118 L60 96 Z', P.boot) + path('M66 94 L70 112 L68 118 L90 118 L84 110 L80 94 Z', '#42547A') +
+  // 몸통과 허리띠
+  cel('M44 64 C44 54 84 54 84 64 L82 100 L46 100 Z', P.steel, P.steelSh) +
+  path('M45 86 L83 86 L82 93 L46 93 Z', P.moon) + rect(60, 85, 9, 9, 2, P.moonSh) +
+  // 칼: 앞으로 치켜든다
+  path('M92 64 L111 12 L120 15 L103 67 Z', P.cream) + path('M103 67 L120 15 L116 13.5 L98 65.5 Z', P.creamSh) +
+  path('M82 60 L108 70 L106 77 L80 67 Z', P.moon) + circle(88, 78, 3.5, P.moonSh) +
+  cel('M86 62 C96 60 102 66 100 74 C98 82 88 82 84 76 C82 70 82 64 86 62 Z', P.steel, P.steelSh, -3, -3) +
+  // 투구와 깃털
+  path('M64 12 C58 -4 34 -2 24 14 C34 11 44 15 50 22 C40 24 34 31 32 40 C44 31 56 26 68 18 Z', P.dawn) +
+  cel('M40 22 C40 8 88 6 90 22 L92 54 C80 62 52 62 40 54 Z', P.steel, P.steelSh) +
+  path('M40 22 C40 8 88 6 90 22 L90 27 C80 20 50 21 40 28 Z', P.moon) +
+  path('M56 34 L92 32 L92 41 L56 43 Z', INK) + circle(72, 37.5, 2.6, P.cream) + circle(84, 37, 2.6, P.cream) +
+  circle(64, 50, 1.6, INK) + circle(72, 51, 1.6, INK) + circle(80, 51, 1.6, INK) +
   // 방패
-  split(path('M14 62 L44 62 L44 86 Q29 104 14 86 Z'), P.mana, P.manaSh, 29) +
-  rect(26.5, 67, 5, 24, 1, P.cream) + rect(19, 74, 20, 5, 1, P.cream) +
-  // 투구와 깃
-  path('M62 20 C56 2 78 0 88 10 C78 10 72 16 72 24 Z', P.moon) +
-  split(rect(34, 16, 60, 52, 24), P.steel, P.steelSh) +
-  rect(42, 38, 44, 15, 7.5, INK) + eyes(45.5, 9, 3.2, P.cream),
+  cel('M18 62 L48 56 L50 84 C46 96 38 102 32 104 C22 98 18 88 18 78 Z', P.mana, P.manaSh, -4, -4) +
+  path('M24 66 L43 62 L44 68 L25 72 Z', P.cream) + path('M30 62 L36 61 L38 96 L32 99 Z', P.cream),
 );
 
 add('h_ranger',
-  legs +
-  // 활
-  `<path d="M98 36 Q122 74 98 112" fill="none" stroke="${P.wood}" stroke-width="6" stroke-linecap="round"/>` +
-  `<path d="M98 36 L98 112" stroke="${P.cream}" stroke-width="2"/>` +
-  // 망토와 몸통
-  split(path('M40 66 L88 66 L94 104 L34 104 Z'), P.green, P.greenSh) +
-  rect(43, 88, 42, 6, 0, P.wood) + circle(97, 78, 8, P.greenSh) + circle(31, 80, 8, P.green) +
-  // 두건
-  split(path('M64 8 C36 12 30 44 36 70 L92 70 C98 44 92 12 64 8 Z'), P.green, P.greenSh) +
-  split(ellipse(64, 48, 19, 17), P.skin, P.skinSh) + eyes(49, 8, 3.2),
+  // 화살통
+  path('M36 48 L48 44 L54 86 L44 90 Z', P.wood) +
+  path('M34 30 L40 28 L42 46 L37 47 Z', P.cream) + path('M42 26 L48 26 L48 44 L43 45 Z', P.red) +
+  // 망토
+  cel('M48 58 C34 70 28 92 24 112 L38 104 L46 114 L56 102 L62 98 L60 60 Z', P.green, P.greenSh, -4, -5) +
+  // 다리
+  path('M52 94 L50 112 L46 118 L62 118 L62 96 Z', P.boot) + path('M66 94 L70 112 L68 118 L88 118 L82 110 L78 94 Z', '#42547A') +
+  // 몸통
+  cel('M50 60 L78 60 L78 100 L52 100 Z', '#8BD992', P.green, -5, -5) + path('M51 86 L78 86 L78 92 L52 92 Z', P.wood) +
+  // 목도리가 뒤로 날린다
+  path('M52 64 C38 66 28 74 22 86 C32 82 42 80 52 74 Z', P.dawnSh) + path('M50 60 L84 58 L84 68 L50 70 Z', P.dawn) +
+  // 두건과 얼굴
+  cel('M60 14 C44 12 28 18 20 34 C30 31 38 35 42 42 C40 52 44 60 52 64 L82 62 C90 54 92 38 86 26 C80 18 70 14 60 14 Z', P.green, P.greenSh, -5, -5) +
+  cel('M62 34 C72 28 86 34 86 46 C86 56 76 62 66 60 C58 58 56 42 62 34 Z', P.skin, P.skinSh, -4, -4) +
+  circle(77, 45, 3, INK) + stroke('M71 38 L81 39', INK, 2.2) +
+  // 활과 메긴 화살
+  stroke('M100 28 C118 50 118 86 100 110', P.wood, 6) + stroke('M100 28 L84 70 L100 110', P.cream, 1.8) +
+  stroke('M76 70 L116 70', P.cream, 2.6) + path('M113 64 L125 70 L113 76 Z', P.steel) +
+  circle(84, 70, 6, P.skin) + circle(108, 70, 6, P.skinSh),
 );
 
 add('h_priest',
-  // 지팡이
-  rect(21, 34, 5, 84, 2.5, P.wood) +
-  `<circle cx="23.5" cy="24" r="10" fill="none" stroke="${P.moon}" stroke-width="5"/>` +
   // 로브
-  split(path('M46 62 L82 62 L96 116 L32 116 Z'), P.cream, P.creamSh) +
-  rect(59.5, 62, 9, 54, 0, P.moon) + circle(30, 80, 8, P.cream) + circle(98, 82, 8, P.creamSh) +
-  // 머리와 모자
-  split(circle(64, 46, 20), P.skin, P.skinSh) + eyes(48, 8, 3.2) +
-  split(path('M42 38 L64 4 L86 38 Z'), P.cream, P.creamSh) + rect(42, 33, 44, 7, 0, P.moon),
+  cel('M48 58 C40 80 34 100 28 118 L98 118 C92 100 88 80 80 58 Z', P.cream, P.creamSh) +
+  path('M29 110 L96 110 L98 118 L28 118 Z', P.moon) +
+  path('M58 62 L68 62 L66 110 L54 110 Z', P.dawn) + path('M57 80 L66.5 80 L66 88 L56 88 Z', P.moon) +
+  // 머리, 수염, 관
+  cel('M48 44 C48 32 84 30 86 44 C86 54 78 62 68 62 C56 62 48 54 48 44 Z', P.skin, P.skinSh, -4, -4) +
+  cel('M50 48 C50 68 60 82 70 82 C82 80 90 64 86 46 C78 56 62 56 50 48 Z', P.steel, P.steelSh, -4, -4) +
+  circle(76, 43, 2.8, INK) + stroke('M70 37 L81 38', P.steelSh, 3) +
+  cel('M46 36 C48 16 58 6 68 0 C80 8 86 22 86 34 C74 30 60 30 46 36 Z', P.cream, P.creamSh, -4, -4) +
+  path('M46 36 C60 30 74 30 86 34 L86 41 C74 37 60 37 46 43 Z', P.moon) +
+  path('M64 10 L70 10 L70 15 L75 15 L75 20 L70 20 L70 28 L64 28 L64 20 L59 20 L59 15 L64 15 Z', P.moon) +
+  // 해 모양 지팡이
+  rect(101, 34, 5, 84, 2.5, P.wood) +
+  path('M103.500 2.000 L107.327 11.761 L116.935 7.565 L112.739 17.173 L122.500 21.000 L112.739 24.827 L116.935 34.435 L107.327 30.239 L103.500 40.000 L99.673 30.239 L90.065 34.435 L94.261 24.827 L84.500 21.000 L94.261 17.173 L90.065 7.565 L99.673 11.761 Z', P.moon) +
+  circle(103.5, 21, 8, P.cream) +
+  path('M78 60 C90 58 100 64 106 72 L102 84 C94 78 86 80 78 84 Z', '#E6DBC7') + circle(103.5, 76, 6, P.skin),
 );
 
 // ── 효과 ────────────────────────────────────────────────────────────────
