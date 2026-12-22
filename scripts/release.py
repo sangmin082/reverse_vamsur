@@ -27,7 +27,7 @@ DOCS = REPO + "/blob/main/docs"
 PRIVACY_URL = DOCS + "/privacy_policy.md"
 SUPPORT_URL = DOCS + "/support.md"
 MARKETING_URL = "https://sangmin082.github.io"
-COPYRIGHT = "2026 sangmin082"
+COPYRIGHT = "2026 Lipsy Studio"
 STORE_NAME = "용사를 잡아라: 리버스 뱀서라이크"
 
 # 문구 원본: docs/store_listing.md
