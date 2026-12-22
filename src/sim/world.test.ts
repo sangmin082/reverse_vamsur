@@ -39,7 +39,8 @@ describe('World', () => {
   });
 
   it('몬스터가 죽으면 영웅이 경험치를 얻어 성장한다', () => {
-    const w = new World({ seed: 3 });
+    // 초반 스테이지는 영웅이 일부러 약하므로 보정이 끝난 스테이지에서 확인한다
+    const w = new World({ seed: 3, stage: 31 });
     for (let t = 0; t < 40; t++) {
       w.mana = BALANCE.mana.max;
       w.summon('bats', w.hero.x < ARENA.w / 2 ? w.hero.x + 220 : w.hero.x - 220, w.hero.y);
