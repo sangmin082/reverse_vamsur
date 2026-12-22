@@ -1,10 +1,10 @@
 # 개인정보 처리방침 / Privacy Policy
 
-시행일: 2026-12-17
+시행일: 2026-12-22
 
 ## 한국어
 
-**용사를 잡아라: 리버스 뱀서라이크 (Hunt the Hero)**(이하 "앱")는 개인 개발자가 만든 게임입니다.
+**용사를 잡아라: 리버스 뱀서라이크 (Hunt the Hero)**(이하 "앱")는 Lipsy Studio 가 만든 게임입니다.
 
 ### 수집하는 정보
 - 앱 자체는 이름, 이메일, 연락처, 위치 등 개인을 식별하는 정보를 수집하거나 서버로 보내지 않습니다.
@@ -28,7 +28,7 @@ https://github.com/sangmin082/reverse_vamsur/issues 로 문의해 주세요.
 
 ## English
 
-**Hunt the Hero** (the "App") is a game made by an independent developer.
+**Hunt the Hero** (the "App") is a game made by Lipsy Studio.
 
 ### Information we collect
 - The App itself does not collect or transmit personally identifying information such as your name, email, contacts or location.
