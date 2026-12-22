@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ARENA, MONSTERS, MONSTER_ORDER, MonsterId, SCREEN, SKILLS, SKILL_ORDER, SkillId } from '../config';
 import { StrKey, t } from '../i18n';
 import { persist, save } from '../save';
-import { maybeShowInterstitial, rewardNeedsAd, showRewarded } from '../services/ads';
+import { maybeShowInterstitial, rewardNeedsAd, setBanner, showRewarded } from '../services/ads';
 import { hapticHeavy, hapticResult, hapticTap } from '../services/haptics';
 import { sfx } from '../services/sfx';
 import { Monster, PactId, World } from '../sim/world';
@@ -80,6 +80,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     const params = new URLSearchParams(location.search);
     setupCamera(this);
+    setBanner(false);
     this.speed = Number(params.get('speed')) || 1;
     this.world = new World({
       seed: Number(params.get('seed')) || (Date.now() & 0xffffff),

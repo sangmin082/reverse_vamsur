@@ -1,3 +1,4 @@
+import { SCREEN } from '../config';
 import { save } from '../save';
 
 // 광고 서비스. 게임 코드는 이 인터페이스만 쓴다.
@@ -13,6 +14,8 @@ export interface AdProvider {
   /** 보상형 광고를 보여 주고, 끝까지 봤으면 true */
   showRewarded(placement: RewardedPlacement): Promise<boolean>;
   showInterstitial(): Promise<void>;
+  /** 화면 아래 배너를 보이거나 숨긴다 */
+  setBanner(on: boolean): void;
 }
 
 let provider: AdProvider | null = null;
@@ -39,6 +42,23 @@ export async function showRewarded(placement: RewardedPlacement): Promise<boolea
   } catch {
     return false;
   }
+}
+
+/** 배너가 차지하는 높이(pt). 적응형 배너는 휴대폰에서 50~60pt 정도다. */
+const BANNER_PT = 64;
+
+/**
+ * 메뉴 화면(로비, 강화)에서 켜고 전투에서 끈다.
+ * 돌려주는 값: 화면 아래에 비워 둘 높이(게임 좌표). 배너가 없으면 0.
+ */
+export function setBanner(on: boolean): number {
+  const show = on && provider !== null && !save.noAds;
+  try {
+    provider?.setBanner(show);
+  } catch {
+    // 배너 실패는 게임 진행을 막지 않는다
+  }
+  return show ? Math.round((BANNER_PT * SCREEN.w) / Math.max(320, window.innerWidth)) : 0;
 }
 
 /** 판이 끝나고 결과 화면을 떠날 때 부른다 */
@@ -75,5 +95,18 @@ export function fakeAdProvider(label: string): AdProvider {
       return true;
     },
     showInterstitial: () => show(900),
+    setBanner(on) {
+      let el = document.getElementById('fake-banner');
+      if (on && !el) {
+        el = document.createElement('div');
+        el.id = 'fake-banner';
+        el.textContent = `${label} (banner)`;
+        el.style.cssText =
+          'position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom);height:60px;z-index:98;display:flex;' +
+          'align-items:center;justify-content:center;background:#ddd;color:#333;font:600 14px sans-serif';
+        document.documentElement.appendChild(el);
+      }
+      if (!on) el?.remove();
+    },
   };
 }

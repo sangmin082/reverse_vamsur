@@ -1,5 +1,5 @@
 import {
-  AdMob, AdmobConsentStatus, InterstitialAdPluginEvents, RewardAdPluginEvents,
+  AdMob, AdmobConsentStatus, BannerAdPosition, BannerAdSize, InterstitialAdPluginEvents, RewardAdPluginEvents,
 } from '@capacitor-community/admob';
 import type { AdProvider } from './ads';
 
@@ -13,7 +13,33 @@ const TEST_INTERSTITIAL = 'ca-app-pub-3940256099942544/4411468910';
 const REWARDED_ID: string = import.meta.env.VITE_ADMOB_REWARDED_IOS || TEST_REWARDED;
 const INTERSTITIAL_ID: string = import.meta.env.VITE_ADMOB_INTERSTITIAL_IOS || TEST_INTERSTITIAL;
 
+const TEST_BANNER = 'ca-app-pub-3940256099942544/2934735716';
+const BANNER_ID: string = import.meta.env.VITE_ADMOB_BANNER_IOS || TEST_BANNER;
+
 let ready = false;
+/** 배너: 원하는 상태와 지금 상태 */
+let bannerWanted = false;
+let bannerCreated = false;
+let bannerVisible = false;
+
+async function syncBanner() {
+  if (!ready || bannerWanted === bannerVisible) return;
+  const want = bannerWanted;
+  try {
+    if (want && !bannerCreated) {
+      bannerCreated = true;
+      await AdMob.showBanner({
+        adId: BANNER_ID, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: 0,
+      });
+    } else if (want) await AdMob.resumeBanner();
+    else await AdMob.hideBanner();
+    bannerVisible = want;
+  } catch {
+    if (want) bannerCreated = false;
+  }
+  // 기다리는 동안 화면이 바뀌었으면 다시 맞춘다
+  if (bannerWanted !== want) void syncBanner();
+}
 let rewardedLoaded = false;
 let interstitialLoaded = false;
 
@@ -59,12 +85,18 @@ export async function initAdMob() {
     ready = true;
     void loadRewarded();
     void loadInterstitial();
+    void syncBanner();
   } catch {
     ready = false;
   }
 }
 
 export const adMobProvider: AdProvider = {
+  setBanner(on) {
+    bannerWanted = on;
+    void syncBanner();
+  },
+
   async showRewarded() {
     if (!ready) return true;
     if (!rewardedLoaded) await loadRewarded();

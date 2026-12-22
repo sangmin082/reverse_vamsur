@@ -1,3 +1,4 @@
+import { setBanner } from '../services/ads';
 import Phaser from 'phaser';
 import { META, META_ORDER, MONSTERS, MONSTER_ORDER, MetaId, MonsterId, SCREEN, metaCost } from '../config';
 import { StrKey, t } from '../i18n';
@@ -20,6 +21,7 @@ export class UpgradeScene extends Phaser.Scene {
   create() {
     const W = SCREEN.w;
     setupCamera(this);
+    setBanner(true);
     (window as unknown as { __scene: Phaser.Scene }).__scene = this;
     this.add.rectangle(W / 2, SCREEN.h / 2, W, SCREEN.h, COLORS.bg);
     this.lines = this.add.graphics();

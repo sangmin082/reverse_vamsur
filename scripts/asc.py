@@ -138,7 +138,7 @@ def ensure_internal_testers(app_id):
 # 앱 코드(src/services/purchases.ts)의 상품 ID와 같아야 한다
 IAPS = [
     {"suffix": ".no_ads", "ref": "광고 제거", "krw": 5500,
-     "name": "광고 제거", "description": "전면 광고 제거 + 광고 없이 보상 받기"},
+     "name": "광고 제거", "description": "전면·배너 광고 제거 + 광고 없이 보상 받기"},
 ]
 # 팔지 않는 지역 (중국 본토: 게임 판호가 필요)
 EXCLUDED_TERRITORIES = {"CHN"}

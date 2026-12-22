@@ -65,7 +65,7 @@ LOCALES = {
 - 회원가입·서버 없이 오프라인에서도 플레이
 - 진행 상황은 기기에만 저장됩니다
 - 보상형 광고는 원할 때만 선택해서 시청
-- "광고 제거" 1회 구매로 전면 광고 없이, 보상은 광고 없이 바로
+- "광고 제거" 1회 구매로 전면·배너 광고 없이, 보상은 광고 없이 바로
 
 ※ 진행 상황은 기기에만 저장되므로 앱을 삭제하면 함께 삭제됩니다.
 
@@ -104,7 +104,7 @@ Spend the souls you gather in battle to strengthen your horde for good.
 - No account, no server: play offline
 - Your progress stays on your device
 - Rewarded ads are always optional
-- A one-time "Remove Ads" purchase removes interstitials and grants rewards without watching ads
+- A one-time "Remove Ads" purchase removes interstitial and banner ads and grants rewards without watching ads
 
 Note: Progress is stored only on your device, so deleting the app also deletes your progress.
 
@@ -118,7 +118,7 @@ How to play: tap the orange "전투 시작" (Start Battle) button on the home sc
 
 In-app purchase (non-consumable): "광고 제거" (Remove Ads). Home screen > "설정" (Settings) > "광고 제거". "구매 복원" (Restore Purchases) is on the same Settings panel.
 
-Ads: rewarded ads are always optional (double the soul reward on the result screen; +30 seconds when the timer runs out). Interstitial ads appear when leaving the result screen, at most once every 3 battles and never before the 4th battle. There are no banner ads. Remove Ads removes interstitials and grants the rewards without showing an ad.
+Ads: rewarded ads are always optional (double the soul reward on the result screen; +30 seconds when the timer runs out). Interstitial ads appear when leaving the result screen, at most once every 3 battles and never before the 4th battle. A small banner is shown at the bottom of the menu screens only (home and upgrades), never during battle. Remove Ads removes interstitials and the banner, and grants the rewards without showing an ad.
 
 Tracking: the App Tracking Transparency permission request is shown right after the first launch (after the Google consent form in the EEA/UK, if required), before the Google Mobile Ads SDK is started and before any ad is requested. No tracking data is collected before the user answers.
 
