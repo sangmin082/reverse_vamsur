@@ -54,11 +54,10 @@ https://appstoreconnect.apple.com → 용사를 잡아라
 (Actions → **App Store 출시 준비** → `submit` 켜고 실행해도 된다.)
 심사는 보통 1~3일. 반려되면 사유를 Claude 에게 붙여 주면 대응한다.
 
-## 정해야 하는 것
+## 정해진 것
 
-- **영문 이름**: "Hunt the Hero: Reverse Survivor" 는 31자라 App Store 제한(30자)을 넘는다.
-  "Hunt the Hero" 단독은 이미 쓰이고 있다. 지금은 이름 "Hunt the Hero: Reverse Horde" + 부제
-  "Reverse survivor: summon, hunt" 로 올라가 있다. 바꾸려면 `scripts/release.py` 의 `LOCALES`.
+- **영문 이름**: "Hunt the Hero: Reverse Horde" 로 확정 (2026-12-22). 부제는 "Reverse survivor: summon, hunt".
+  ("Hunt the Hero: Reverse Survivor" 는 31자라 30자 제한을 넘고, "Hunt the Hero" 단독은 이미 쓰이고 있다.)
 - **번들 ID** `com.huntbeforedawn.game` 은 출시 뒤 바꿀 수 없다.
 
 ## Claude 가 할 수 있는 것
