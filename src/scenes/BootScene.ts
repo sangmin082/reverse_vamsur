@@ -15,7 +15,9 @@ import { RES } from '../ui/widgets';
 /** 텍스처 이름 → 그릴 크기(게임 좌표). 실제 래스터 크기는 RES 배. */
 const ART: Record<string, [number, number]> = {
   m_bats_a: [96, 96], m_bats_b: [96, 96], m_brute: [128, 128], m_mage: [128, 128], m_bomber: [128, 128], m_totem: [128, 128],
+  m_brute_b: [128, 128], m_mage_b: [128, 128], m_bomber_b: [128, 128],
   h_knight: [160, 160], h_ranger: [160, 160], h_priest: [160, 160],
+  h_knight_b: [160, 160], h_ranger_b: [160, 160], h_priest_b: [160, 160],
   fx_shadow: [128, 64], fx_gem: [32, 32], fx_bolt: [48, 42], fx_hex: [40, 40], fx_blade: [40, 40],
   fx_aura: [256, 256], fx_ward: [512, 512], fx_sigil: [160, 160], fx_bind: [128, 128], fx_boom: [160, 160], fx_dot: [16, 16],
   ic_soul: [64, 64], ic_mana: [64, 64], ic_bind: [64, 64], ic_frenzy: [64, 64], ic_pact: [80, 80], ic_dawn: [48, 48], ic_regen: [64, 64],

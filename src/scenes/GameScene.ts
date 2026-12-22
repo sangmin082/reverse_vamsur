@@ -373,6 +373,8 @@ export class GameScene extends Phaser.Scene {
       const bob = still ? 0 : Math.sin(t * (flying ? 14 : 9) + v.phase);
       const squash = still ? 1 + Math.sin(t * 3 + v.phase) * 0.02 : 1 + bob * 0.05;
       if (flying) v.img.setTexture(Math.sin(t * 22 + v.phase) > 0 ? 'm_bats_a' : 'm_bats_b');
+      // 걷는 발과 몸의 흔들림을 같은 박자로 맞춘다
+      else if (!still) v.img.setTexture(bob > 0 ? `m_${id}` : `m_${id}_b`);
       const base = size / Math.max(v.img.frame.width, v.img.frame.height) * pop;
       v.img.setScale(base * (2 - squash), base * squash);
       v.img.setPosition(m.x, m.y - size * (flying ? 0.5 : 0.22) + (flying ? bob * 3 : 0));
@@ -409,6 +411,7 @@ export class GameScene extends Phaser.Scene {
     const hs = HERO_SIZE / Math.max(this.heroImg.frame.width, this.heroImg.frame.height);
     this.heroImg.setScale(hs * (1 - hb * 0.04), hs * (1 + hb * 0.04));
     this.heroImg.setPosition(h.x, h.y - HERO_SIZE * 0.24 - Math.abs(hb) * (moving ? 4 : 0));
+    this.heroImg.setTexture(moving && hb < 0 ? `h_${h.def.id}_b` : `h_${h.def.id}`);
     if (Math.abs(h.dirX) > 0.15) this.heroImg.setFlipX(h.dirX < 0);
     this.heroImg.setDepth(Z.unit + h.y / 10000);
     this.heroShadow.setPosition(h.x, h.y + 16);
