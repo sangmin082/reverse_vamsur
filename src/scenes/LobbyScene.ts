@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { SCREEN, heroForStage } from '../config';
 import { StrKey, t } from '../i18n';
 import { persist, save } from '../save';
+import { setBanner } from '../services/ads';
 import { buyNoAds, noAdsPrice, restorePurchases, storeAvailable } from '../services/purchases';
 import { Button, COLORS, TEXT, art, counter, dimmer, fit, label, panel, setupCamera } from '../ui/widgets';
 
@@ -20,7 +21,8 @@ export class LobbyScene extends Phaser.Scene {
 
   create() {
     const W = SCREEN.w;
-    const H = SCREEN.h;
+    // 배너 광고가 있으면 그만큼 아래를 비운다
+    const H = SCREEN.h - setBanner(true);
     const cx = W / 2;
     setupCamera(this);
     (window as unknown as { __scene: Phaser.Scene }).__scene = this;
@@ -64,7 +66,10 @@ export class LobbyScene extends Phaser.Scene {
     // 언덕 위의 내 군단
     const baseY = H - 124;
     const crew: [string, number, number][] = [['m_brute', 104, 140], ['m_mage', 242, 112], ['m_bats_a', 366, 80], ['m_bomber', 486, 104], ['m_totem', 616, 124]];
+    // 화면이 짧아 버튼과 겹치면 군단은 그리지 않는다
+    const crewFits = baseY - 96 >= by + 212;
     crew.forEach(([key, x, size], i) => {
+      if (!crewFits) return;
       const owned = i < 3 || save.unlocked.includes(key.slice(2) as never);
       art(this, x, baseY + 52, 'fx_shadow', size * 0.9);
       const img = art(this, x, baseY + (key === 'm_bats_a' ? -36 : 0), key, size);
@@ -132,7 +137,7 @@ export class LobbyScene extends Phaser.Scene {
         w: bw, h: 92, text: save.noAds ? `${t('removeAds')} ✓` : t('removeAds'), sub: save.noAds ? t('purchased') : t('removeAdsDesc'),
         size: 26, kind: 'reward',
         onClick: async () => {
-          if (await buyNoAds()) buy.setLabel(`${t('removeAds')} ✓`, t('purchased')).setEnabled(false);
+          if (await buyNoAds()) this.scene.restart();
         },
       });
       buy.setEnabled(!save.noAds);
@@ -140,7 +145,7 @@ export class LobbyScene extends Phaser.Scene {
       const restore: Button = new Button(this, cx, (y += 104), {
         w: bw, h: 88, text: t('restore'), size: 26,
         onClick: async () => {
-          if (await restorePurchases()) buy.setLabel(`${t('removeAds')} ✓`, t('purchased')).setEnabled(false);
+          if (await restorePurchases()) this.scene.restart();
         },
       });
       layer.add([buy, restore]);
